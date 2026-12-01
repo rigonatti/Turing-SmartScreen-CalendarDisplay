@@ -1,0 +1,6 @@
+icalendar>=6
+recurring-ical-events>=3
+PyYAML>=6
+Pillow>=10
+pyserial>=3.5
+numpy>=1.26

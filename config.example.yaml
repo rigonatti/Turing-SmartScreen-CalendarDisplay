@@ -1,0 +1,45 @@
+# Gcal configuration. Copy to config.yaml and edit. config.yaml is git-ignored (it holds secret calendar URLs).
+# The web UI (python -m gcal.web) writes calendars/display/layout/alerts to settings.json, which overrides
+# the same keys here; keep everything else (lib_path, com_port, web, ignore...) in this file.
+
+display:
+  orientation: landscape     # portrait | landscape | reverse_portrait | reverse_landscape
+  brightness: 25             # 0-100 (the screen gets warm at high values)
+  com_port: AUTO             # or a stable path, e.g. /dev/serial/by-id/usb-Turing_UsbMonitor_USB35INCHIPSV2-if00
+  lib_path: ~/turing-smart-screen-python   # clone of https://github.com/mathoudebine/turing-smart-screen-python
+  reset_on_start: false      # true = reset the screen at startup (adds ~5 s; try it if the screen stays blank)
+
+layout:
+  theme: default             # default | rigonatti ("Rigonatti Theme": big time + calendar name, day separators)
+  agenda_first: true         # true: event list first (portrait: top, landscape: left); false: calendar first
+  event_background: false    # true: event rows filled with their calendar's color
+
+alerts:                      # full-screen flash before each event
+  enabled: true
+  minutes_before: 5          # number or list; 0 = at event time; e.g. [10, 5] alerts twice
+  flash_seconds: 3           # how long the flash lasts (each frame takes ~2 s to reach the screen)
+  blink_interval: 0          # minimum seconds per frame (0 = as fast as the serial link allows)
+  only_calendars: []         # empty = all calendars; e.g. ["Work"]
+
+locale: en                   # screen language: en | pt-BR
+timezone: America/Sao_Paulo  # IANA name; all events are shown in this zone
+week_start: monday           # monday | sunday
+refresh:
+  events_minutes: 5          # how often calendars are downloaded
+
+ignore:                      # skip events; case/accent-insensitive; also accepted per calendar
+  description_contains: []   # e.g. ["Block time"]
+  title_contains: []         # substring match on the title
+  title_equals: []           # exact title match, e.g. ["Busy"]
+
+calendars:                   # any number of calendars/accounts
+  # Google Calendar: Settings > your calendar > Integrate calendar > "Secret address in iCal format"
+  - {name: Work,     type: ics, url: "PASTE_SECRET_ICAL_URL", color: "#4285F4"}
+  - {name: Personal, type: ics, url: "PASTE_SECRET_ICAL_URL", color: "#0F9D58"}
+  # iCloud: share the calendar publicly and use the webcal:// link
+  # - {name: iCloud, type: ics, url: "webcal://p00-caldav.icloud.com/published/2/...", color: "#FF9500"}
+
+web:                         # settings page (python -m gcal.web)
+  host: 0.0.0.0
+  port: 8080
+  password: ""               # HTTP Basic password (any user name). Set one before exposing the page on a network.

@@ -1,0 +1,223 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 Thiago Rigonatti <https://www.rigonatti.com> (https://github.com/rigonatti) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gcal — settings</title>
+<style>
+  :root { --bg:#0e0f14; --card:#171923; --line:#2a2d3a; --fg:#eceef2; --dim:#8a90a2; --acc:#ff6052; --ok:#34c759; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; } .top select { width:auto; }
+  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; } header p { margin:4px 0 0; color:var(--dim); }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px; padding:20px 24px 90px; max-width:1100px; margin:auto; }
+  @media (max-width:860px){ main { grid-template-columns:1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:16px; }
+  h2 { margin:0 0 12px; font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 4px; }
+  input[type=text], input[type=number], select { width:100%; background:#0e0f14; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
+  input:focus, select:focus { outline:2px solid var(--acc); outline-offset:-1px; }
+  input[type=color] { width:40px; height:38px; padding:2px; background:none; border:1px solid var(--line); border-radius:8px; }
+  .cal { display:grid; grid-template-columns:40px 140px minmax(0,1fr) auto auto; gap:8px; align-items:center; margin-bottom:10px; }
+  @media (max-width:640px){ .cal { grid-template-columns:40px 1fr auto auto; } .cal .url { grid-column:1 / -1; order:5; } }
+  button { background:#222532; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--dim); } button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  button.danger:hover { border-color:#ff453a; color:#ff6b61; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .row > * { flex:1 1 140px; }
+  .hint { font-size:12px; color:var(--dim); margin-top:4px; } .test { font-size:12px; min-width:70px; }
+  .ok { color:var(--ok); } .err { color:#ff6b61; }
+  .switch { display:flex; gap:10px; align-items:center; cursor:pointer; color:var(--fg); font-size:15px; margin:0; }
+  .switch input { width:20px; height:20px; accent-color:var(--acc); }
+  #preview { position:sticky; top:16px; } #preview img { width:100%; border-radius:10px; border:1px solid var(--line); background:#000; display:block; }
+  #preview img.landscape { aspect-ratio:3/2; } #preview img.portrait { max-width:240px; margin:auto; }
+  footer { position:fixed; left:0; right:0; bottom:0; background:rgba(14,15,20,.95); border-top:1px solid var(--line); padding:12px 24px; display:flex; gap:14px; align-items:center; justify-content:flex-end; }
+  #msg { margin-right:auto; } [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><div class="top"><h1 data-i18n="title">Gcal — screen settings</h1>
+<select id="lang" aria-label="Language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select></div>
+<p data-i18n="subtitle">Changes reach the screen a few seconds after saving.</p></header>
+<main>
+<div>
+  <section>
+    <h2 data-i18n="cal_h">Calendars (ICS URLs)</h2>
+    <div id="cals"></div>
+    <button id="add" type="button" data-i18n="add">+ Add calendar</button>
+    <p class="hint" data-i18n="cal_hint">Paste the Google Calendar “secret address in iCal format”. For saved calendars, leave the URL blank to keep it; fill it in to update.</p>
+  </section>
+  <section>
+    <h2 data-i18n="view_h">Display</h2>
+    <label for="orientation" data-i18n="mode">Display mode</label>
+    <select id="orientation">
+      <option value="landscape" data-i18n="landscape">Landscape</option>
+      <option value="reverse_landscape" data-i18n="reverse_landscape">Landscape (flipped)</option>
+      <option value="portrait" data-i18n="portrait">Portrait</option>
+      <option value="reverse_portrait" data-i18n="reverse_portrait">Portrait (flipped)</option>
+    </select>
+    <label for="locale" data-i18n="screen_lang">Screen language</label>
+    <select id="locale"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select>
+    <label for="theme" data-i18n="theme">Event list theme</label>
+    <select id="theme"><option value="default" data-i18n="theme_default">Default</option><option value="rigonatti">Rigonatti Theme</option></select>
+    <p class="hint" data-i18n="theme_hint">Rigonatti Theme: big start time with the calendar name below it, and separators between today, tomorrow and later days.</p>
+    <label for="agenda_first" data-i18n="tpl">Template (position of calendar and list)</label>
+    <select id="agenda_first"><option value="1"></option><option value="0"></option></select>
+    <label class="switch" style="margin-top:14px"><input type="checkbox" id="event_background"> <span data-i18n="bg">Events with a background in the calendar's color</span></label>
+  </section>
+  <section>
+    <h2 data-i18n="flash_h">Flash alert</h2>
+    <label class="switch"><input type="checkbox" id="alerts_enabled"> <span data-i18n="flash_on">Flash the screen before events</span></label>
+    <div id="alert_opts">
+      <label for="when" data-i18n="when">When to alert</label>
+      <div class="row">
+        <select id="when">
+          <option value="0" data-i18n="when_0">At event time</option><option value="1" data-i18n="when_1">1 minute before</option>
+          <option value="5" data-i18n="when_5">5 minutes before</option><option value="10" data-i18n="when_10">10 minutes before</option>
+          <option value="custom" data-i18n="custom">Custom…</option>
+        </select>
+        <input type="number" id="when_custom" min="0" max="1440" data-i18n-ph="when_ph" placeholder="minutes before" hidden>
+      </div>
+      <label for="dur" data-i18n="dur">Flash duration</label>
+      <div class="row">
+        <select id="dur"><option value="3" data-i18n="dur_3">3 seconds</option><option value="5" data-i18n="dur_5">5 seconds</option><option value="custom" data-i18n="custom">Custom…</option></select>
+        <input type="number" id="dur_custom" min="1" max="120" data-i18n-ph="dur_ph" placeholder="seconds" hidden>
+      </div>
+      <p class="hint" data-i18n="flash_hint">Each frame takes about 2 s to reach the screen; 3 s shows 1–2 flashes.</p>
+    </div>
+  </section>
+</div>
+<aside id="preview">
+  <section><h2 data-i18n="preview_h">Preview</h2><img id="pimg" data-i18n-alt="preview_alt" alt="Screen preview" class="landscape">
+  <p class="hint" data-i18n="preview_hint">Uses events already downloaded by the service. Updates instantly as you change options.</p></section>
+</aside>
+</main>
+<footer><span id="msg"></span><button id="reload" type="button" data-i18n="discard">Discard changes</button><button id="save" class="primary" type="button" data-i18n="save">Save changes</button></footer>
+<script>
+const $ = id => document.getElementById(id);
+const T = {
+  en: {
+    theme:'Event list theme', theme_default:'Default',
+    theme_hint:'Rigonatti Theme: big start time with the calendar name below it, and separators between today, tomorrow and later days.',
+    screen_lang:'Screen language', title:'Gcal — screen settings', subtitle:'Changes reach the screen a few seconds after saving.',
+    cal_h:'Calendars (ICS URLs)', add:'+ Add calendar',
+    cal_hint:'Paste the Google Calendar “secret address in iCal format”. For saved calendars, leave the URL blank to keep it; fill it in to update.',
+    view_h:'Display', mode:'Display mode', landscape:'Landscape', reverse_landscape:'Landscape (flipped)',
+    portrait:'Portrait', reverse_portrait:'Portrait (flipped)', tpl:'Template (position of calendar and list)',
+    tpl_l0:'Event list on the left · Calendar on the right', tpl_l1:'Calendar on the left · Event list on the right',
+    tpl_p0:'Event list on top · Calendar below', tpl_p1:'Calendar on top · Event list below',
+    bg:"Events with a background in the calendar's color",
+    flash_h:'Flash alert', flash_on:'Flash the screen before events', when:'When to alert',
+    when_0:'At event time', when_1:'1 minute before', when_5:'5 minutes before', when_10:'10 minutes before',
+    custom:'Custom…', when_ph:'minutes before', dur:'Flash duration', dur_3:'3 seconds', dur_5:'5 seconds', dur_ph:'seconds',
+    flash_hint:'Each frame takes about 2 s to reach the screen; 3 s shows 1–2 flashes.',
+    preview_h:'Preview', preview_alt:'Screen preview',
+    preview_hint:'Uses events already downloaded by the service. Updates instantly as you change options.',
+    discard:'Discard changes', save:'Save changes', saving:'Saving…', saved:'Saved. The screen updates in a few seconds.',
+    test:'Test', remove:'Remove', name_ph:'Name', url_ph:'https://calendar.google.com/…/basic.ics', color:'Color',
+    current:'Current: ', confirm_rm:'Remove "{name}"?', this_cal:'this calendar', events:'{n} events'
+  },
+  'pt-BR': {
+    theme:'Tema da lista de compromissos', theme_default:'Padrão',
+    theme_hint:'Rigonatti Theme: horário grande com o nome do calendário abaixo e separadores entre hoje, amanhã e os dias seguintes.',
+    screen_lang:'Idioma da tela', title:'Gcal — configuração da tela', subtitle:'As mudanças valem na tela em alguns segundos depois de salvar.',
+    cal_h:'Calendários (URLs ICS)', add:'+ Adicionar calendário',
+    cal_hint:'Cole o “endereço secreto no formato iCal” do Google Agenda. Em calendários já salvos, deixe a URL em branco para mantê-la; preencha para atualizar.',
+    view_h:'Visualização', mode:'Modo de visualização', landscape:'Paisagem', reverse_landscape:'Paisagem invertida',
+    portrait:'Retrato', reverse_portrait:'Retrato invertido', tpl:'Template (posição do calendário e da lista)',
+    tpl_l0:'Lista de compromissos à esquerda · Calendário à direita', tpl_l1:'Calendário à esquerda · Lista de compromissos à direita',
+    tpl_p0:'Lista de compromissos em cima · Calendário embaixo', tpl_p1:'Calendário em cima · Lista de compromissos embaixo',
+    bg:'Compromissos com fundo na cor do calendário',
+    flash_h:'Flash de aviso', flash_on:'Piscar a tela antes dos compromissos', when:'Quando avisar',
+    when_0:'Na hora do evento', when_1:'1 minuto antes', when_5:'5 minutos antes', when_10:'10 minutos antes',
+    custom:'Personalizado…', when_ph:'minutos antes', dur:'Duração do flash', dur_3:'3 segundos', dur_5:'5 segundos', dur_ph:'segundos',
+    flash_hint:'Cada quadro leva cerca de 2 s para chegar à tela; 3 s mostram 1–2 piscadas.',
+    preview_h:'Pré-visualização', preview_alt:'Prévia da tela',
+    preview_hint:'Usa os eventos já baixados pelo serviço. Muda na hora conforme você ajusta as opções.',
+    discard:'Descartar mudanças', save:'Salvar alterações', saving:'Salvando…', saved:'Salvo. A tela atualiza em alguns segundos.',
+    test:'Testar', remove:'Remover', name_ph:'Nome', url_ph:'https://calendar.google.com/…/basic.ics', color:'Cor',
+    current:'Atual: ', confirm_rm:'Remover "{name}"?', this_cal:'este calendário', events:'{n} eventos'
+  }
+};
+let lang = localStorage.getItem('gcal-lang'); if (!T[lang]) lang = 'en';          // default: English
+const t = (k, p = {}) => (T[lang][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? '');
+function applyI18n() {
+  document.documentElement.lang = lang; document.title = t('title'); $('lang').value = lang;
+  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-title]').forEach(e => e.title = t(e.dataset.i18nTitle));
+  document.querySelectorAll('[data-i18n-alt]').forEach(e => e.alt = t(e.dataset.i18nAlt));
+  document.querySelectorAll('.cal .url').forEach(u => u.placeholder = u.dataset.cur || t('url_ph'));
+  tplLabels();
+}
+const api = async (method, path, body) => {
+  const r = await fetch(path, { method, headers: {'Content-Type':'application/json', 'X-Lang': lang}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+};
+const say = (t, cls='') => { $('msg').textContent = t; $('msg').className = cls; };
+
+function addRow(c = {id:null, name:'', color:'#4285F4', url_masked:''}) {
+  const d = document.createElement('div'); d.className = 'cal'; d.dataset.id = c.id || '';
+  const col = Object.assign(document.createElement('input'), {type:'color', value:c.color});
+  col.dataset.i18nTitle = 'color';
+  const name = Object.assign(document.createElement('input'), {type:'text', value:c.name, maxLength:40});
+  name.dataset.i18nPh = 'name_ph';
+  const url = Object.assign(document.createElement('input'), {type:'text', autocomplete:'off', spellcheck:false});
+  url.className = 'url'; url.dataset.cur = c.url_masked || ''; if (c.url_masked) url.title = t('current') + c.url_masked;
+  const test = document.createElement('button'); test.type = 'button'; test.dataset.i18n = 'test';
+  const rm = document.createElement('button'); rm.type = 'button'; rm.dataset.i18n = 'remove'; rm.className = 'danger';
+  const res = document.createElement('span'); res.className = 'test';
+  test.onclick = async () => { res.textContent = '…'; res.className = 'test';
+    try { const j = await api('POST', '/api/test-url', {url:url.value.trim(), id:d.dataset.id});
+      res.textContent = j.ok ? t('events', {n: j.count}) : j.error; res.className = 'test ' + (j.ok ? 'ok' : 'err'); }
+    catch (e) { res.textContent = e.message; res.className = 'test err'; } };
+  rm.onclick = () => { if (confirm(t('confirm_rm', {name: name.value || t('this_cal')}))) { d.remove(); refresh(); } };
+  [col, name, url, test, rm].forEach(e => d.appendChild(e)); d.appendChild(res);
+  for (const e of [col, name]) e.oninput = refresh;
+  $('cals').appendChild(d); applyI18n(); return d;
+}
+
+function whenSel(v) { const std = ['0','1','5','10']; $('when').value = std.includes(String(v)) ? String(v) : 'custom';
+  $('when_custom').value = std.includes(String(v)) ? '' : v; }
+function durSel(v) { const std = ['3','5']; $('dur').value = std.includes(String(v)) ? String(v) : 'custom';
+  $('dur_custom').value = std.includes(String(v)) ? '' : v; }
+function syncVis() { $('when_custom').hidden = $('when').value !== 'custom'; $('dur_custom').hidden = $('dur').value !== 'custom';
+  $('alert_opts').hidden = !$('alerts_enabled').checked; }
+function tplLabels() {
+  const k = $('orientation').value.includes('landscape') ? 'l' : 'p', o = $('agenda_first').options;
+  o[0].textContent = t('tpl_' + k + '0'); o[1].textContent = t('tpl_' + k + '1');
+}
+let timer; function refresh() { tplLabels(); syncVis(); clearTimeout(timer); timer = setTimeout(() => {
+  const o = $('orientation').value, img = $('pimg');
+  img.className = o.includes('landscape') ? 'landscape' : 'portrait';
+  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&agenda_first=${$('agenda_first').value}&event_background=${$('event_background').checked ? 1 : 0}&t=${Date.now()}`; }, 150); }
+
+async function load() {
+  const s = await api('GET', '/api/settings');
+  $('cals').innerHTML = ''; s.calendars.forEach(addRow);
+  $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('agenda_first').value = s.agenda_first ? '1' : '0';
+  $('event_background').checked = s.event_background; $('alerts_enabled').checked = s.alerts.enabled;
+  whenSel(s.alerts.minutes_before); durSel(s.alerts.flash_seconds); refresh(); say('');
+}
+function collect() {
+  const num = (sel, cust) => $(sel).value === 'custom' ? Number($(cust).value) : Number($(sel).value);
+  return {
+    calendars: [...document.querySelectorAll('.cal')].map(d => { const i = d.querySelectorAll('input');
+      return {id: d.dataset.id || null, color: i[0].value, name: i[1].value, url: i[2].value.trim()}; }),
+    orientation: $('orientation').value, locale: $('locale').value, theme: $('theme').value, agenda_first: $('agenda_first').value === '1',
+    event_background: $('event_background').checked,
+    alerts: {enabled: $('alerts_enabled').checked, minutes_before: num('when', 'when_custom'), flash_seconds: num('dur', 'dur_custom')}
+  };
+}
+$('add').onclick = () => addRow().querySelector('input[type=text]').focus();
+$('reload').onclick = () => load();
+$('save').onclick = async () => { say(t('saving'));
+  try { await api('PUT', '/api/settings', collect()); await load(); say(t('saved'), 'ok'); }
+  catch (e) { say(e.message, 'err'); } };
+for (const id of ['orientation','locale','theme','agenda_first','event_background','alerts_enabled','when','dur']) $(id).onchange = refresh;
+$('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('gcal-lang', lang); applyI18n(); };
+applyI18n();
+load().catch(e => say(e.message, 'err'));
+</script>
+</body>
+</html>

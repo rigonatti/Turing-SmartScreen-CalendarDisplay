@@ -1,0 +1,155 @@
+# Gcal — calendário para o Turing Smart Screen 3.5"
+
+Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smart Screen 3.5" (USB, rev. A) ligado a um Raspberry Pi, com **flash de aviso** antes de cada evento e uma **página web** para configurar tudo. Lê quantos calendários Google Calendar / iCloud / ICS você quiser (quem usa o Fantastical: ele lê as contas por trás).
+
+| Paisagem, lista primeiro | Retrato | Flash de aviso |
+|---|---|---|
+| ![paisagem](docs/images/landscape-pt-BR.png) | ![retrato](docs/images/portrait.png) | ![aviso](docs/images/alert.png) |
+
+*(Imagens geradas com dados fictícios; a tela segue o idioma configurado, aqui em português.)* English: [README.md](README.md)
+
+## Recursos
+- 4 orientações; posição da lista e do calendário trocável; compromissos com fundo na cor do calendário (opcional).
+- Vários calendários/contas mesclados e sem duplicatas; eventos recorrentes, fusos horários e eventos de dia inteiro.
+- Regras para ocultar eventos (ex.: título "Busy" ou descrição "Bloquear Horário").
+- Flash em tela cheia N minutos antes (ou na hora) de cada evento, com calendário, título e horário.
+- Idioma da tela: inglês (padrão) ou português (pt-BR).
+- Dois temas para a lista: **Default** e **Rigonatti Theme** (veja [Temas](#temas)).
+- Página de configuração (inglês/português) com pré-visualização; as mudanças chegam à tela em segundos, sem reiniciar.
+- Dados em cache: a tela continua funcionando sem rede.
+
+## Temas
+`layout.theme` (ou **Tema da lista de compromissos** na página web) escolhe como a lista de eventos é desenhada. O calendário, o cabeçalho, os avisos e as demais opções valem nos dois.
+
+| `default` | `rigonatti` ("Rigonatti Theme") |
+|---|---|
+| ![default](docs/images/landscape-calendar-first.png) | ![rigonatti](docs/images/theme-rigonatti-landscape.png) |
+
+**Rigonatti Theme:** cada evento mostra o **horário de início em fonte grande no canto superior esquerdo**, com o **nome do calendário logo abaixo**; o título fica à direita (até duas linhas). Um **separador com o nome do dia** (Hoje / Amanhã / dia da semana + data) divide os eventos de dias diferentes, e a lista mostra quantos eventos couberem na altura disponível. Evento em andamento mostra "Agora · até HH:MM". Evento de dia inteiro mostra "Dia todo" no lugar do horário. Com `layout.event_background: true` as linhas ficam preenchidas com a cor do calendário:
+
+![rigonatti com linhas coloridas](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Requisitos
+- Turing Smart Screen 3.5" **rev. A** (id serial USB `USB35INCHIPS` / `USB35INCHIPSV2`). Outras revisões não são suportadas pelo driver deste projeto.
+- Raspberry Pi (testado num Pi 5, Raspberry Pi OS, Python 3.11) ou outro Linux/macOS com a tela no USB.
+- A biblioteca [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python) clonada na máquina. O Gcal só a *importa* para falar com a tela.
+- Calendários como URLs ICS (veja [Como obter as URLs](#como-obter-as-urls-dos-calendários)).
+
+## Instalação
+```bash
+# 1. a biblioteca da tela
+git clone https://github.com/mathoudebine/turing-smart-screen-python ~/turing-smart-screen-python
+
+# 2. o Gcal
+git clone https://github.com/rigonatti/Turing-SmartScreen-CalendarDisplay.git ~/Turing-SmartScreen-CalendarDisplay
+cd ~/Turing-SmartScreen-CalendarDisplay
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+# 3. configuração (tem URLs secretas; fica fora do git, mantenha privada)
+cp config.example.yaml config.yaml && chmod 600 config.yaml
+nano config.yaml        # calendars, lib_path, com_port, web.password
+```
+Seu usuário precisa acessar a porta serial (`sudo usermod -aG dialout $USER` e entrar de novo). Prefira um caminho estável em `display.com_port` (veja `ls /dev/serial/by-id/`).
+
+### Teste
+Pare o que já usa a tela (o monitor oficial, por exemplo): só um processo pode abrir a porta serial. Depois:
+```bash
+.venv/bin/python -m gcal.run --once             # desenha uma vez e sai
+.venv/bin/python -m gcal.run --dry-run --once   # sem hardware: grava out/dry_run.png
+```
+Se a tela ficar escura, use `display.reset_on_start: true`. (O Gcal envia *tela ligada* ao iniciar, porque o monitor oficial a desliga ao parar.)
+
+### Como serviços
+```bash
+# edite User= e os caminhos nos dois arquivos; no gcal.service, Conflicts=/After= citam o
+# serviço que deve ser parado (ex.: seu monitor do sistema) — troque o nome ou remova
+sudo cp deploy/gcal.service deploy/gcal-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now gcal gcal-web
+journalctl -u gcal -f
+```
+Para voltar ao programa anterior: `sudo systemctl disable --now gcal && sudo systemctl start <seu-serviço>`.
+
+## Página de configuração
+Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, template (posição da lista e do calendário), idioma da tela, fundo colorido e o flash (quando e por quanto tempo). A pré-visualização muda conforme você ajusta.
+
+- As escolhas vão para `settings.json` ao lado do `config.yaml` (fora do git, permissão 600) e **sobrepõem** as mesmas chaves do `config.yaml`. O serviço `gcal` recarrega sozinho.
+- As URLs salvas nunca voltam ao navegador (o token secreto aparece mascarado). Campo de URL vazio mantém a atual.
+- **Defina `web.password`** (HTTP Basic, qualquer usuário). A página usa HTTP simples: mantenha em rede confiável/VPN ou atrás de um proxy reverso com TLS.
+- O idioma da *página* (inglês por padrão / Português) é escolhido no seletor do canto superior direito e fica salvo no navegador; o idioma da *tela* é outra opção.
+
+## Como obter as URLs dos calendários
+- **Google Agenda:** Configurações → seu calendário → *Integrar agenda* → **Endereço secreto no formato iCal**. Termina em `basic.ics` e tem um token privado: trate como senha (dá para redefinir ali). Administradores do Google Workspace podem desativar essa opção.
+- **Calendários públicos do Google:** `https://calendar.google.com/calendar/ical/<endereço>/public/basic.ics`.
+- **iCloud:** compartilhe o calendário como público e use o link `webcal://` (`https://` também serve).
+- **Fantastical** é só um cliente: use a URL ICS da conta Google/iCloud por trás.
+Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
+
+## Referência de configuração
+`config.yaml` (veja [config.example.yaml](config.example.yaml)); chaves com ⚙ também podem ser mudadas na página web.
+
+| Chave | Padrão | Descrição |
+|---|---|---|
+| `display.orientation` ⚙ | `portrait` | `portrait`, `landscape`, `reverse_portrait`, `reverse_landscape` (use uma "reverse" se a imagem sair de cabeça para baixo) |
+| `display.brightness` | `25` | 0–100 |
+| `display.com_port` | `AUTO` | caminho da porta serial ou `AUTO` |
+| `display.lib_path` | `~/turing-smart-screen-python` | onde a biblioteca da tela está clonada |
+| `display.reset_on_start` | `false` | reinicia a tela ao iniciar (+5 s) |
+| `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
+| `layout.agenda_first` ⚙ | `true` | retrato: lista em cima; paisagem: lista à esquerda. `false` inverte |
+| `layout.event_background` ⚙ | `false` | compromissos com fundo na cor do calendário |
+| `locale` ⚙ | `en` | idioma da tela: `en`, `pt-BR` |
+| `timezone` | `America/Sao_Paulo` | fuso IANA usado para exibir os eventos |
+| `week_start` | `monday` | `monday` ou `sunday` |
+| `refresh.events_minutes` | `5` | intervalo de download dos calendários |
+| `alerts.enabled` ⚙ | `true` | flash antes dos eventos |
+| `alerts.minutes_before` ⚙ | `5` | número ou lista; `0` = na hora do evento; `[10, 5]` avisa duas vezes |
+| `alerts.flash_seconds` ⚙ | `3` | duração do flash |
+| `alerts.blink_interval` | `0` | segundos mínimos por quadro (um quadro já leva ~2 s na serial USB) |
+| `alerts.only_calendars` | `[]` | restringe os avisos a estes nomes de calendário |
+| `ignore.description_contains` / `title_contains` / `title_equals` | `[]` | oculta eventos (ignora maiúsculas e acentos); vale também dentro de um calendário |
+| `calendars[].name` ⚙ | – | nome único (aparece no aviso) |
+| `calendars[].type` | `ics` | só `ics` por enquanto |
+| `calendars[].url` ⚙ | – | URL ICS `https://` ou `webcal://` |
+| `calendars[].color` ⚙ | `#4285F4` | `#rrggbb` |
+| `web.host` / `web.port` / `web.password` | `0.0.0.0` / `8080` / vazio | página de configuração |
+
+**Linha de comando**
+```
+python -m gcal.run  [--config ARQ] [--once] [--dry-run] [--orientation O] [--now "AAAA-MM-DD HH:MM:SS"]
+python -m gcal.web  [--config ARQ] [--host H] [--port P]
+python -m gcal      [--config ARQ] [--orientation O] [--out ARQ.png]   # um PNG de prévia com dados reais
+```
+`--orientation` fixa a orientação (ignora a página web). `--now` simula o relógio com `--dry-run` (útil para ver um aviso).
+
+## Solução de problemas
+| Sintoma | O que fazer |
+|---|---|
+| Tela escura depois de parar o monitor oficial | atualize o Gcal (ele envia *tela ligada*); senão `display.reset_on_start: true` |
+| `Permission denied` na porta serial | coloque seu usuário no grupo `dialout` e entre de novo |
+| "library not found" | corrija `display.lib_path` |
+| Imagem de cabeça para baixo | use `reverse_landscape` / `reverse_portrait` |
+| Sem eventos | use **Testar** na página; confira se a URL é um feed `.ics` de verdade; o Google pode atrasar algumas horas |
+| Pisca devagar | cada quadro em tela cheia leva ~2 s na serial da tela; um flash de 3 s mostra 1–2 piscadas |
+| Dois programas disputam a tela | pare o outro serviço; mantenha `Conflicts=` no `gcal.service` |
+
+## Como funciona
+`sources.py` baixa os feeds ICS (com cache por calendário), expande recorrências, converte fusos, filtra e remove duplicatas. `render.py` desenha o quadro inteiro (320×480 / 480×320) com Pillow; `display.py` o envia com o `LcdCommRevA.DisplayPILImage` da biblioteca. `run.py` só redesenha quando algo muda (a serial é lenta), mostra os avisos e recarrega `config.yaml`/`settings.json` quando mudam. `web.py` é um servidor HTTP sem dependências para a página de configuração.
+
+## Desenvolvimento
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python tests/test_sources.py && .venv/bin/python tests/test_alerts.py && .venv/bin/python tests/test_web.py
+.venv/bin/python tests/preview.py        # PNGs de prévia em out/ (dados fictícios)
+.venv/bin/python tests/hw_alert_test.py  # no Pi, monitor parado: envia 8 quadros de aviso e mede o tempo
+```
+Para criar um tema: escreva uma função `_agenda_<nome>(draw, box, now, events, n, S, event_bg)` em `gcal/render.py` e registre em `AGENDAS` e `THEMES`.
+Ideias futuras: fontes Google OAuth/CalDAV, outras revisões de tela, mais idiomas, relógio de 12 horas.
+
+## Licença
+Copyright (C) 2026 [Thiago Rigonatti](https://www.rigonatti.com) · [github.com/rigonatti](https://github.com/rigonatti)
+
+O Gcal é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da **GNU General Public License v3.0 ou posterior** (veja [LICENSE](LICENSE)). Não há nenhuma garantia. Ele importa em tempo de execução a biblioteca *turing-smart-screen-python* (GPL-3.0), por isso usa a mesma licença.
+
+## Créditos
+Protocolo da tela: [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python) (GPL-3.0). Fonte: Roboto (Apache-2.0).

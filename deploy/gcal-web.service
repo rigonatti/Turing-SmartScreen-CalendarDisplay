@@ -1,0 +1,15 @@
+[Unit]
+Description=Gcal - settings web page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Edit User and paths to match your install
+User=pi
+WorkingDirectory=/home/pi/Turing-SmartScreen-CalendarDisplay
+ExecStart=/home/pi/Turing-SmartScreen-CalendarDisplay/.venv/bin/python -m gcal.web --config config.yaml
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

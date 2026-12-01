@@ -1,0 +1,13 @@
+.env
+*.secret
+*.pyc
+__pycache__/
+.venv/
+out/
+cache/
+token.json
+credentials.json
+config.yaml
+settings.json
+log.log
+.DS_Store
