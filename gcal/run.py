@@ -87,7 +87,8 @@ def main() -> None:
             else:
                 flip = 0
                 img = render(events, now.replace(second=0, microsecond=0), orientation, ws,
-                             lay.get("agenda_first", True), lay.get("event_background", False), locale, lay.get("theme", "default"))
+                             lay.get("agenda_first", True), lay.get("event_background", False), locale, lay.get("theme", "default"),
+                             lay.get("show_calendar", True))
                 wait = 1
             key = img.tobytes()                  # only resend when something changed (the serial link is slow)
             t_send = time.monotonic()

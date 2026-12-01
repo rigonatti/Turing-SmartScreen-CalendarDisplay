@@ -90,6 +90,7 @@ class Store:
             "orientation": cfg["display"].get("orientation", "portrait"),
             "locale": cfg.get("locale", "en"),
             "theme": cfg.get("layout", {}).get("theme", "default"),
+            "show_calendar": cfg.get("layout", {}).get("show_calendar", True),
             "agenda_first": cfg.get("layout", {}).get("agenda_first", True),
             "event_background": cfg.get("layout", {}).get("event_background", False),
             "alerts": {"enabled": a.get("enabled", True), "minutes_before": int(mins),
@@ -141,7 +142,8 @@ class Store:
             "calendars": cals,
             "display": {"orientation": o},
             "locale": loc,
-            "layout": {"theme": theme, "agenda_first": bool(p.get("agenda_first", True)),
+            "layout": {"theme": theme, "show_calendar": bool(p.get("show_calendar", True)),
+                       "agenda_first": bool(p.get("agenda_first", True)),
                        "event_background": bool(p.get("event_background", False))},
             "alerts": {"enabled": bool(al.get("enabled", True)), "minutes_before": mins,
                        "flash_seconds": int(flash) if flash == int(flash) else flash},
@@ -189,7 +191,8 @@ class Store:
                      0 if cfg["week_start"] == "monday" else 6,
                      flag("agenda_first", v["agenda_first"]), flag("event_background", v["event_background"]),
                      q.get("locale", [v["locale"]])[0] if q.get("locale", [v["locale"]])[0] in LOCALES else v["locale"],
-                     q.get("theme", [v["theme"]])[0] if q.get("theme", [v["theme"]])[0] in THEMES else v["theme"])
+                     q.get("theme", [v["theme"]])[0] if q.get("theme", [v["theme"]])[0] in THEMES else v["theme"],
+                     flag("show_calendar", v["show_calendar"]))
         buf = io.BytesIO()
         img.save(buf, "PNG")
         return buf.getvalue()

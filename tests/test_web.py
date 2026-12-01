@@ -51,7 +51,7 @@ assert call("GET", "/")[0] == 200 and call("GET", "/preview.png?orientation=land
 cid = v["calendars"][0]["id"]
 body = {"calendars": [{"id": cid, "name": "Work", "color": "#00ff00", "url": ""},
                       {"id": None, "name": "Home", "color": "#ff9500", "url": "webcal://x.example/cal.ics"}],
-        "orientation": "reverse_landscape", "locale": "pt-BR", "theme": "rigonatti", "agenda_first": False, "event_background": True,
+        "orientation": "reverse_landscape", "locale": "pt-BR", "theme": "rigonatti", "show_calendar": False, "agenda_first": False, "event_background": True,
         "alerts": {"enabled": True, "minutes_before": 0, "flash_seconds": 5}}
 st, raw = call("PUT", "/api/settings", body)
 assert st == 200, raw
@@ -60,7 +60,8 @@ assert cfg["calendars"][0]["url"] == SECRET and cfg["calendars"][0]["color"] == 
 assert cfg["calendars"][1]["url"] == "webcal://x.example/cal.ics"
 assert cfg["display"]["orientation"] == "reverse_landscape" and cfg["display"]["com_port"] == "AUTO"  # yaml keys preserved
 assert cfg["locale"] == "pt-BR" and v["locale"] == "en"                      # default: English
-assert v["theme"] == "default" and cfg["layout"] == {"theme": "rigonatti", "agenda_first": False, "event_background": True}
+assert v["theme"] == "default" and v["show_calendar"] is True
+assert cfg["layout"] == {"theme": "rigonatti", "show_calendar": False, "agenda_first": False, "event_background": True}
 assert cfg["alerts"] == {"enabled": True, "minutes_before": 0, "flash_seconds": 5}
 assert oct(settings_path(cfgp).stat().st_mode & 0o777) == "0o600"
 assert "SECRET" not in cfgp.read_text() and cfgp.read_text().count(SECRET) == 1      # config.yaml intacto
@@ -98,5 +99,5 @@ try:
     urllib.request.urlopen(req)
 except urllib.error.HTTPError as e:
     assert "inválido" in json.loads(e.read())["error"]                      # erro localizado
-assert call("GET", "/preview.png?locale=pt-BR&theme=rigonatti")[1][:4] == b"\x89PNG"
+assert call("GET", "/preview.png?locale=pt-BR&theme=rigonatti&show_calendar=0")[1][:4] == b"\x89PNG"
 print("ok")

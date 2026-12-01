@@ -61,6 +61,8 @@
     <label for="theme" data-i18n="theme">Event list theme</label>
     <select id="theme"><option value="default" data-i18n="theme_default">Default</option><option value="rigonatti">Rigonatti Theme</option></select>
     <p class="hint" data-i18n="theme_hint">Rigonatti Theme: big start time with the calendar name below it, and separators between today, tomorrow and later days.</p>
+    <label class="switch" style="margin-top:14px"><input type="checkbox" id="show_calendar"> <span data-i18n="show_cal">Show the monthly calendar</span></label>
+    <p class="hint" data-i18n="show_cal_hint">Turn off to show only the event list, using the whole screen.</p>
     <label for="agenda_first" data-i18n="tpl">Template (position of calendar and list)</label>
     <select id="agenda_first"><option value="1"></option><option value="0"></option></select>
     <label class="switch" style="margin-top:14px"><input type="checkbox" id="event_background"> <span data-i18n="bg">Events with a background in the calendar's color</span></label>
@@ -97,6 +99,7 @@
 const $ = id => document.getElementById(id);
 const T = {
   en: {
+    show_cal:'Show the monthly calendar', show_cal_hint:'Turn off to show only the event list, using the whole screen.',
     theme:'Event list theme', theme_default:'Default',
     theme_hint:'Rigonatti Theme: big start time with the calendar name below it, and separators between today, tomorrow and later days.',
     screen_lang:'Screen language', title:'Gcal — screen settings', subtitle:'Changes reach the screen a few seconds after saving.',
@@ -118,6 +121,7 @@ const T = {
     current:'Current: ', confirm_rm:'Remove "{name}"?', this_cal:'this calendar', events:'{n} events'
   },
   'pt-BR': {
+    show_cal:'Mostrar o calendário mensal', show_cal_hint:'Desligue para mostrar só a lista de compromissos, usando a tela inteira.',
     theme:'Tema da lista de compromissos', theme_default:'Padrão',
     theme_hint:'Rigonatti Theme: horário grande com o nome do calendário abaixo e separadores entre hoje, amanhã e os dias seguintes.',
     screen_lang:'Idioma da tela', title:'Gcal — configuração da tela', subtitle:'As mudanças valem na tela em alguns segundos depois de salvar.',
@@ -181,7 +185,7 @@ function whenSel(v) { const std = ['0','1','5','10']; $('when').value = std.incl
   $('when_custom').value = std.includes(String(v)) ? '' : v; }
 function durSel(v) { const std = ['3','5']; $('dur').value = std.includes(String(v)) ? String(v) : 'custom';
   $('dur_custom').value = std.includes(String(v)) ? '' : v; }
-function syncVis() { $('when_custom').hidden = $('when').value !== 'custom'; $('dur_custom').hidden = $('dur').value !== 'custom';
+function syncVis() { $('agenda_first').disabled = !$('show_calendar').checked; $('when_custom').hidden = $('when').value !== 'custom'; $('dur_custom').hidden = $('dur').value !== 'custom';
   $('alert_opts').hidden = !$('alerts_enabled').checked; }
 function tplLabels() {
   const k = $('orientation').value.includes('landscape') ? 'l' : 'p', o = $('agenda_first').options;
@@ -190,12 +194,12 @@ function tplLabels() {
 let timer; function refresh() { tplLabels(); syncVis(); clearTimeout(timer); timer = setTimeout(() => {
   const o = $('orientation').value, img = $('pimg');
   img.className = o.includes('landscape') ? 'landscape' : 'portrait';
-  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&agenda_first=${$('agenda_first').value}&event_background=${$('event_background').checked ? 1 : 0}&t=${Date.now()}`; }, 150); }
+  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&show_calendar=${$('show_calendar').checked ? 1 : 0}&agenda_first=${$('agenda_first').value}&event_background=${$('event_background').checked ? 1 : 0}&t=${Date.now()}`; }, 150); }
 
 async function load() {
   const s = await api('GET', '/api/settings');
   $('cals').innerHTML = ''; s.calendars.forEach(addRow);
-  $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('agenda_first').value = s.agenda_first ? '1' : '0';
+  $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('show_calendar').checked = s.show_calendar; $('agenda_first').value = s.agenda_first ? '1' : '0';
   $('event_background').checked = s.event_background; $('alerts_enabled').checked = s.alerts.enabled;
   whenSel(s.alerts.minutes_before); durSel(s.alerts.flash_seconds); refresh(); say('');
 }
@@ -204,7 +208,7 @@ function collect() {
   return {
     calendars: [...document.querySelectorAll('.cal')].map(d => { const i = d.querySelectorAll('input');
       return {id: d.dataset.id || null, color: i[0].value, name: i[1].value, url: i[2].value.trim()}; }),
-    orientation: $('orientation').value, locale: $('locale').value, theme: $('theme').value, agenda_first: $('agenda_first').value === '1',
+    orientation: $('orientation').value, locale: $('locale').value, theme: $('theme').value, show_calendar: $('show_calendar').checked, agenda_first: $('agenda_first').value === '1',
     event_background: $('event_background').checked,
     alerts: {enabled: $('alerts_enabled').checked, minutes_before: num('when', 'when_custom'), flash_seconds: num('dur', 'dur_custom')}
   };
@@ -214,7 +218,7 @@ $('reload').onclick = () => load();
 $('save').onclick = async () => { say(t('saving'));
   try { await api('PUT', '/api/settings', collect()); await load(); say(t('saved'), 'ok'); }
   catch (e) { say(e.message, 'err'); } };
-for (const id of ['orientation','locale','theme','agenda_first','event_background','alerts_enabled','when','dur']) $(id).onchange = refresh;
+for (const id of ['orientation','locale','theme','show_calendar','agenda_first','event_background','alerts_enabled','when','dur']) $(id).onchange = refresh;
 $('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('gcal-lang', lang); applyI18n(); };
 applyI18n();
 load().catch(e => say(e.message, 'err'));

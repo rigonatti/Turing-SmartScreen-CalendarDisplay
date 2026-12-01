@@ -11,6 +11,7 @@ display:
 
 layout:
   theme: default             # default | rigonatti ("Rigonatti Theme": big time + calendar name, day separators)
+  show_calendar: true        # false: only the event list, using the whole screen
   agenda_first: true         # true: event list first (portrait: top, landscape: left); false: calendar first
   event_background: false    # true: event rows filled with their calendar's color
 

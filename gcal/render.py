@@ -250,15 +250,22 @@ AGENDAS = {"default": _agenda, "rigonatti": _agenda_rigonatti}
 
 def render(events: list[Event], now: datetime, orientation: str = "portrait", week_start: int = 0,
            agenda_first: bool = True, event_background: bool = False, locale: str = "en",
-           theme: str = "default") -> Image.Image:
+           theme: str = "default", show_calendar: bool = True) -> Image.Image:
     """agenda_first: portrait -> list on top, month below; landscape -> list on the left, month on the right.
-    False swaps them (month first)."""
+    False swaps them (month first). show_calendar=False draws only the header and the event list (full screen)."""
     layout = LAYOUT_OF[orientation]
     S = _S(locale)
     agenda = AGENDAS.get(theme, _agenda)
     img = Image.new("RGB", SIZES[layout], BG)
     d = ImageDraw.Draw(img)
-    if layout == "portrait":
+    if not show_calendar:                                   # agenda-only: header + list over the whole screen
+        if layout == "portrait":
+            _header(d, (0, 0, 320, 62), now, big=True, S=S)
+            agenda(d, (0, 66, 320, 478), now, events, 8, S, event_background)
+        else:
+            _header(d, (0, 0, 480, 54), now, big=False, S=S)
+            agenda(d, (0, 58, 480, 316), now, events, 5, S, event_background)
+    elif layout == "portrait":
         _header(d, (0, 0, 320, 62), now, big=True, S=S)
         if agenda_first:
             agenda(d, (0, 64, 320, 262), now, events, 4, S, event_background)

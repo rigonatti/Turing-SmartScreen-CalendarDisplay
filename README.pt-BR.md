@@ -14,6 +14,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 - Regras para ocultar eventos (ex.: título "Busy" ou descrição "Bloquear Horário").
 - Flash em tela cheia N minutos antes (ou na hora) de cada evento, com calendário, título e horário.
 - Idioma da tela: inglês (padrão) ou português (pt-BR).
+- **Layout só com a lista:** esconda o calendário mensal e use a tela inteira para os compromissos (veja [Layout só com a lista](#layout-só-com-a-lista)).
 - Dois temas para a lista: **Default** e **Rigonatti Theme** (veja [Temas](#temas)).
 - Página de configuração (inglês/português) com pré-visualização; as mudanças chegam à tela em segundos, sem reiniciar.
 - Dados em cache: a tela continua funcionando sem rede.
@@ -28,6 +29,13 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 **Rigonatti Theme:** cada evento mostra o **horário de início em fonte grande no canto superior esquerdo**, com o **nome do calendário logo abaixo**; o título fica à direita (até duas linhas). Um **separador com o nome do dia** (Hoje / Amanhã / dia da semana + data) divide os eventos de dias diferentes, e a lista mostra quantos eventos couberem na altura disponível. Evento em andamento mostra "Agora · até HH:MM". Evento de dia inteiro mostra "Dia todo" no lugar do horário. Com `layout.event_background: true` as linhas ficam preenchidas com a cor do calendário:
 
 ![rigonatti com linhas coloridas](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Layout só com a lista
+Defina `layout.show_calendar: false` (ou desmarque **Mostrar o calendário mensal** na página web) para esconder a grade do mês. O cabeçalho (hora e data) continua no topo e a lista usa o resto da tela: cabem mais compromissos e os títulos ganham espaço. Vale para os dois temas, todas as orientações e as linhas coloridas; `layout.agenda_first` não tem efeito nesse modo.
+
+| Paisagem (Rigonatti Theme) | Retrato (tema default) |
+|---|---|
+| ![só lista, paisagem](docs/images/agenda-only-landscape.png) | ![só lista, retrato](docs/images/agenda-only-portrait.png) |
 
 ## Requisitos
 - Turing Smart Screen 3.5" **rev. A** (id serial USB `USB35INCHIPS` / `USB35INCHIPSV2`). Outras revisões não são suportadas pelo driver deste projeto.
@@ -96,6 +104,7 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `display.lib_path` | `~/turing-smart-screen-python` | onde a biblioteca da tela está clonada |
 | `display.reset_on_start` | `false` | reinicia a tela ao iniciar (+5 s) |
 | `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
+| `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal ([Layout só com a lista](#layout-só-com-a-lista)) |
 | `layout.agenda_first` ⚙ | `true` | retrato: lista em cima; paisagem: lista à esquerda. `false` inverte |
 | `layout.event_background` ⚙ | `false` | compromissos com fundo na cor do calendário |
 | `locale` ⚙ | `en` | idioma da tela: `en`, `pt-BR` |

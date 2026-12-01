@@ -14,6 +14,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 - Rules to hide events (e.g. title "Busy" or a description like "Block time").
 - Full-screen flash N minutes before (or at the start of) each event, with calendar name, title and time.
 - Screen language: English (default) or Portuguese (pt-BR).
+- **Agenda-only layout:** hide the monthly calendar and use the whole screen for the event list (see [Agenda-only layout](#agenda-only-layout)).
 - Two event-list themes: **Default**, and **Rigonatti Theme** (see [Themes](#themes)).
 - Settings web page (English/Portuguese) with live preview; changes apply to the screen in seconds, no restart.
 - Calendar data is cached, so the screen keeps working when the network is down.
@@ -28,6 +29,13 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 **Rigonatti Theme:** each event shows its **start time in a big font at the top-left**, with the **calendar name right below it**; the title sits to the right (up to two lines). A **separator with a day label** (Today / Tomorrow / weekday + date) divides the events of different days, and the list shows as many events as fit the available height. An event in progress shows "Now · until HH:MM". All-day events show "All day" instead of a time. With `layout.event_background: true` rows are filled with the calendar color:
 
 ![rigonatti with colored rows](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Agenda-only layout
+Set `layout.show_calendar: false` (or untick **Show the monthly calendar** on the web page) to hide the month grid. The header (clock and date) stays on top and the event list uses the rest of the screen: more events fit, and titles get more room. It works with both themes, every orientation and the colored rows; `layout.agenda_first` has no effect in this mode.
+
+| Landscape (Rigonatti Theme) | Portrait (default theme) |
+|---|---|
+| ![agenda-only landscape](docs/images/agenda-only-landscape.png) | ![agenda-only portrait](docs/images/agenda-only-portrait.png) |
 
 ## Requirements
 - Turing Smart Screen 3.5" **rev. A** (USB serial id `USB35INCHIPS` / `USB35INCHIPSV2`). Other revisions are not supported by this project's driver code.
@@ -97,6 +105,7 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `display.lib_path` | `~/turing-smart-screen-python` | where the screen library is cloned |
 | `display.reset_on_start` | `false` | reset the screen at start (+5 s) |
 | `layout.theme` ⚙ | `default` | event list style: `default` or `rigonatti` ([Themes](#themes)) |
+| `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar ([Agenda-only layout](#agenda-only-layout)) |
 | `layout.agenda_first` ⚙ | `true` | portrait: list on top; landscape: list on the left. `false` swaps |
 | `layout.event_background` ⚙ | `false` | event rows filled with the calendar color |
 | `locale` ⚙ | `en` | screen language: `en`, `pt-BR` |
