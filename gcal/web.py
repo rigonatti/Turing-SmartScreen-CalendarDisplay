@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .render import LAYOUT_OF, LOCALES, THEMES, render
+from .render import CALENDAR_VIEWS, LAYOUT_OF, LOCALES, THEMES, render
 from .sources import _cache_file, _fetch_ics, _load, load_config, parse_ics, settings_path
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -36,6 +36,7 @@ MSG = {  # API error messages: the language comes from the X-Lang header (defaul
     "dup_name": ("two calendars have the same name", "há dois calendários com o mesmo nome"),
     "bad_locale": ("invalid screen language", "idioma da tela inválido"),
     "bad_theme": ("invalid event list theme", "tema da lista inválido"),
+    "bad_view": ("invalid calendar view", "visão do calendário inválida"),
     "bad_mode": ("invalid display mode", "modo de visualização inválido"),
     "bad_times": ("invalid flash times", "tempos do flash inválidos"),
     "bad_minutes": ("flash lead time: 0 to 1440 minutes", "antecedência do flash: 0 a 1440 minutos"),
@@ -91,6 +92,7 @@ class Store:
             "locale": cfg.get("locale", "en"),
             "theme": cfg.get("layout", {}).get("theme", "default"),
             "show_calendar": cfg.get("layout", {}).get("show_calendar", True),
+            "calendar_view": cfg.get("layout", {}).get("calendar_view", "month"),
             "agenda_first": cfg.get("layout", {}).get("agenda_first", True),
             "event_background": cfg.get("layout", {}).get("event_background", False),
             "alerts": {"enabled": a.get("enabled", True), "minutes_before": int(mins),
@@ -123,6 +125,9 @@ class Store:
         o = p.get("orientation")
         if o not in ORIENTATIONS:
             raise ValidationError("bad_mode")
+        view = p.get("calendar_view", "month")
+        if view not in CALENDAR_VIEWS:
+            raise ValidationError("bad_view")
         theme = p.get("theme", "default")
         if theme not in THEMES:
             raise ValidationError("bad_theme")
@@ -142,7 +147,7 @@ class Store:
             "calendars": cals,
             "display": {"orientation": o},
             "locale": loc,
-            "layout": {"theme": theme, "show_calendar": bool(p.get("show_calendar", True)),
+            "layout": {"theme": theme, "show_calendar": bool(p.get("show_calendar", True)), "calendar_view": view,
                        "agenda_first": bool(p.get("agenda_first", True)),
                        "event_background": bool(p.get("event_background", False))},
             "alerts": {"enabled": bool(al.get("enabled", True)), "minutes_before": mins,
@@ -192,7 +197,8 @@ class Store:
                      flag("agenda_first", v["agenda_first"]), flag("event_background", v["event_background"]),
                      q.get("locale", [v["locale"]])[0] if q.get("locale", [v["locale"]])[0] in LOCALES else v["locale"],
                      q.get("theme", [v["theme"]])[0] if q.get("theme", [v["theme"]])[0] in THEMES else v["theme"],
-                     flag("show_calendar", v["show_calendar"]))
+                     flag("show_calendar", v["show_calendar"]),
+                     q.get("calendar_view", [v["calendar_view"]])[0] if q.get("calendar_view", [v["calendar_view"]])[0] in CALENDAR_VIEWS else v["calendar_view"])
         buf = io.BytesIO()
         img.save(buf, "PNG")
         return buf.getvalue()

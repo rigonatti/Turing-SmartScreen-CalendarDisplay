@@ -38,6 +38,10 @@ for o in ("portrait", "landscape"):
 render(events, now, "landscape", 0, True, True, "pt-BR").save(out / "preview_landscape_pt-BR.png")
 for o in ("portrait", "landscape"):
     for th in ("default", "rigonatti"):
+        for bg in (False, True):
+            render(events, now, o, 0, True, bg, "en", th, calendar_view="week").save(out / f"preview_week_{th}_{o}_{'bg' if bg else 'barra'}.png")
+for o in ("portrait", "landscape"):
+    for th in ("default", "rigonatti"):
         render(events, now, o, 0, True, True, "en", th, show_calendar=False).save(out / f"preview_agenda_only_{th}_{o}.png")
 for o in ("portrait", "landscape"):
     for bg in (False, True):

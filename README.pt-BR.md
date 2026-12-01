@@ -14,6 +14,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 - Regras para ocultar eventos (ex.: título "Busy" ou descrição "Bloquear Horário").
 - Flash em tela cheia N minutos antes (ou na hora) de cada evento, com calendário, título e horário.
 - Idioma da tela: inglês (padrão) ou português (pt-BR).
+- **Visão semanal:** uma faixa de uma linha com a semana atual no topo e a lista de compromissos abaixo (veja [Visão semanal](#visão-semanal)).
 - **Layout só com a lista:** esconda o calendário mensal e use a tela inteira para os compromissos (veja [Layout só com a lista](#layout-só-com-a-lista)).
 - Dois temas para a lista: **Default** e **Rigonatti Theme** (veja [Temas](#temas)).
 - Página de configuração (inglês/português) com pré-visualização; as mudanças chegam à tela em segundos, sem reiniciar.
@@ -36,6 +37,13 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 | `false` — Barra colorida na lateral | `true` — Fundo colorido |
 |---|---|
 | ![barra lateral](docs/images/style-bar.png) | ![fundo colorido](docs/images/style-background.png) |
+
+## Visão semanal
+Defina `layout.calendar_view: week` (ou **Visão do calendário → Faixa semanal** na página web) para trocar a grade do mês por uma **faixa compacta de uma linha com a semana atual** no topo, e a lista de compromissos abaixo. Cada dia mostra o dia da semana e o número, hoje fica destacado e os dias com eventos ganham pontinhos coloridos. A semana começa em `week_start`. Vale para os dois temas, os dois estilos de compromisso e todas as orientações; `layout.agenda_first` não tem efeito nessa visão (a faixa fica sempre no topo).
+
+| Paisagem (Rigonatti Theme) | Retrato (tema default, fundo colorido) |
+|---|---|
+| ![semanal paisagem](docs/images/weekly-landscape.png) | ![semanal retrato](docs/images/weekly-portrait.png) |
 
 ## Layout só com a lista
 Defina `layout.show_calendar: false` (ou desmarque **Mostrar o calendário mensal** na página web) para esconder a grade do mês. O cabeçalho (hora e data) continua no topo e a lista usa o resto da tela: cabem mais compromissos e os títulos ganham espaço. Vale para os dois temas, todas as orientações e as linhas coloridas; `layout.agenda_first` não tem efeito nesse modo.
@@ -86,7 +94,7 @@ journalctl -u gcal -f
 Para voltar ao programa anterior: `sudo systemctl disable --now gcal && sudo systemctl start <seu-serviço>`.
 
 ## Página de configuração
-Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, se mostra o calendário mensal, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e o flash (liga/desliga, quando e por quanto tempo). A pré-visualização muda conforme você ajusta.
+Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, visão do calendário (grade do mês ou faixa semanal), se mostra o calendário, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e o flash (liga/desliga, quando e por quanto tempo). A pré-visualização muda conforme você ajusta.
 
 - As escolhas vão para `settings.json` ao lado do `config.yaml` (fora do git, permissão 600) e **sobrepõem** as mesmas chaves do `config.yaml`. O serviço `gcal` recarrega sozinho.
 - As URLs salvas nunca voltam ao navegador (o token secreto aparece mascarado). Campo de URL vazio mantém a atual.
@@ -111,6 +119,7 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `display.lib_path` | `~/turing-smart-screen-python` | onde a biblioteca da tela está clonada |
 | `display.reset_on_start` | `false` | reinicia a tela ao iniciar (+5 s) |
 | `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
+| `layout.calendar_view` ⚙ | `month` | `month`: grade mensal; `week`: faixa da semana atual com a lista abaixo ([Visão semanal](#visão-semanal)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal ([Layout só com a lista](#layout-só-com-a-lista)) |
 | `layout.agenda_first` ⚙ | `true` | retrato: lista em cima; paisagem: lista à esquerda. `false` inverte |
 | `layout.event_background` ⚙ | `false` | `false`: barra fina colorida na lateral; `true`: linha inteira preenchida com a cor do calendário ([Estilo dos compromissos](#estilo-dos-compromissos)) |

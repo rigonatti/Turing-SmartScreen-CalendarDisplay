@@ -49,6 +49,8 @@ FG = (236, 238, 242)
 DIM = (126, 132, 146)
 LINE = (38, 41, 52)
 ACCENT = (255, 96, 82)
+CARD = (24, 26, 36)
+CALENDAR_VIEWS = ["month", "week"]
 
 
 @dataclass
@@ -135,6 +137,33 @@ def _month(draw, box, now: datetime, events: list[Event], week_start: int, S: di
                 for k, hexc in enumerate(dots):
                     px = sx + k * 7
                     draw.ellipse((px - 2, dy - 2, px + 2, dy + 2), fill=_rgb(hexc))
+
+
+def _week(draw, box, now: datetime, events: list[Event], week_start: int, S: dict):
+    """One-row calendar of the current week: weekday, day number, colored dots for days with events."""
+    x0, y0, x1, y1 = box
+    gap = 4
+    cw = (x1 - x0 - 16 - gap * 6) / 7
+    marks = _days_with_events(events)
+    today = now.date()
+    first = today - timedelta(days=(today.weekday() - week_start) % 7)
+    for i in range(7):
+        d = first + timedelta(days=i)
+        cx0 = x0 + 8 + i * (cw + gap)
+        cx = cx0 + cw / 2
+        is_today = d == today
+        draw.rounded_rectangle((cx0, y0, cx0 + cw, y1), radius=10, fill=ACCENT if is_today else CARD)
+        label = (255, 255, 255) if is_today else (ACCENT if d.weekday() == 6 else DIM)
+        num = (255, 255, 255) if is_today else (FG if d > today else (104, 108, 122))
+        draw.text((cx, y0 + 7), S["days_short"][d.weekday()][:3], font=_font(False, 11), fill=label, anchor="mt")
+        draw.text((cx, y0 + (y1 - y0) * 0.5), str(d.day), font=_font(True, 20), fill=num, anchor="mm")
+        dots = marks.get(d, [])[:3]
+        dy = y1 - 10
+        sx = cx - (len(dots) - 1) * 4
+        for k, hexc in enumerate(dots):
+            px = sx + k * 8
+            draw.ellipse((px - 3, dy - 3, px + 3, dy + 3), fill=_rgb(hexc),
+                         outline=(255, 255, 255) if is_today else None)
 
 
 def _day_label(d: date, today: date, S: dict) -> str:
@@ -250,9 +279,10 @@ AGENDAS = {"default": _agenda, "rigonatti": _agenda_rigonatti}
 
 def render(events: list[Event], now: datetime, orientation: str = "portrait", week_start: int = 0,
            agenda_first: bool = True, event_background: bool = False, locale: str = "en",
-           theme: str = "default", show_calendar: bool = True) -> Image.Image:
+           theme: str = "default", show_calendar: bool = True, calendar_view: str = "month") -> Image.Image:
     """agenda_first: portrait -> list on top, month below; landscape -> list on the left, month on the right.
-    False swaps them (month first). show_calendar=False draws only the header and the event list (full screen)."""
+    False swaps them (month first). show_calendar=False draws only the header and the event list (full screen).
+    calendar_view="week" replaces the month grid with a one-row week strip at the top, the event list below."""
     layout = LAYOUT_OF[orientation]
     S = _S(locale)
     agenda = AGENDAS.get(theme, _agenda)
@@ -265,6 +295,15 @@ def render(events: list[Event], now: datetime, orientation: str = "portrait", we
         else:
             _header(d, (0, 0, 480, 54), now, big=False, S=S)
             agenda(d, (0, 58, 480, 316), now, events, 5, S, event_background)
+    elif calendar_view == "week":                           # week strip on top, event list below
+        if layout == "portrait":
+            _header(d, (0, 0, 320, 62), now, big=True, S=S)
+            _week(d, (0, 66, 320, 146), now, events, week_start, S)
+            agenda(d, (0, 154, 320, 478), now, events, 6, S, event_background)
+        else:
+            _header(d, (0, 0, 480, 48), now, big=False, S=S)
+            _week(d, (0, 52, 480, 118), now, events, week_start, S)
+            agenda(d, (0, 124, 480, 316), now, events, 3, S, event_background)
     elif layout == "portrait":
         _header(d, (0, 0, 320, 62), now, big=True, S=S)
         if agenda_first:

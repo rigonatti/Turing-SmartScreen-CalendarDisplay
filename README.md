@@ -14,6 +14,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 - Rules to hide events (e.g. title "Busy" or a description like "Block time").
 - Full-screen flash N minutes before (or at the start of) each event, with calendar name, title and time.
 - Screen language: English (default) or Portuguese (pt-BR).
+- **Weekly calendar view:** a one-row strip with the current week on top and the event list below (see [Weekly calendar view](#weekly-calendar-view)).
 - **Agenda-only layout:** hide the monthly calendar and use the whole screen for the event list (see [Agenda-only layout](#agenda-only-layout)).
 - Two event-list themes: **Default**, and **Rigonatti Theme** (see [Themes](#themes)).
 - Settings web page (English/Portuguese) with live preview; changes apply to the screen in seconds, no restart.
@@ -36,6 +37,13 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 | `false` — Side color bar | `true` — Colored background |
 |---|---|
 | ![side bar](docs/images/style-bar.png) | ![colored background](docs/images/style-background.png) |
+
+## Weekly calendar view
+Set `layout.calendar_view: week` (or **Calendar view → Weekly strip** on the web page) to replace the month grid with a compact **one-row calendar of the current week** at the top, with the event list below it. Each day shows its weekday and number, today is highlighted and days with events get colored dots. The week starts on `week_start`. It works with both themes, both event styles and every orientation; `layout.agenda_first` has no effect in this view (the strip is always on top).
+
+| Landscape (Rigonatti Theme) | Portrait (default theme, colored background) |
+|---|---|
+| ![weekly landscape](docs/images/weekly-landscape.png) | ![weekly portrait](docs/images/weekly-portrait.png) |
 
 ## Agenda-only layout
 Set `layout.show_calendar: false` (or untick **Show the monthly calendar** on the web page) to hide the month grid. The header (clock and date) stays on top and the event list uses the rest of the screen: more events fit, and titles get more room. It works with both themes, every orientation and the colored rows; `layout.agenda_first` has no effect in this mode.
@@ -87,7 +95,7 @@ journalctl -u gcal -f
 To go back to your previous screen program: `sudo systemctl disable --now gcal && sudo systemctl start <your-service>`.
 
 ## Settings web page
-Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, whether to show the monthly calendar, template (list/calendar position), event style, screen language and the flash alert (on/off, when, duration). A preview updates as you change options.
+Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, calendar view (month grid or weekly strip), whether to show the calendar, template (list/calendar position), event style, screen language and the flash alert (on/off, when, duration). A preview updates as you change options.
 
 - Choices are saved to `settings.json` next to `config.yaml` (git-ignored, mode 600) and **override** the same keys in `config.yaml`. The `gcal` service reloads it automatically.
 - Saved calendar URLs are never sent back to the browser (secret tokens are masked). Leave a URL field empty to keep the current one.
@@ -112,6 +120,7 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `display.lib_path` | `~/turing-smart-screen-python` | where the screen library is cloned |
 | `display.reset_on_start` | `false` | reset the screen at start (+5 s) |
 | `layout.theme` ⚙ | `default` | event list style: `default` or `rigonatti` ([Themes](#themes)) |
+| `layout.calendar_view` ⚙ | `month` | `month`: monthly grid; `week`: one-row current-week strip with the list below ([Weekly calendar view](#weekly-calendar-view)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar ([Agenda-only layout](#agenda-only-layout)) |
 | `layout.agenda_first` ⚙ | `true` | portrait: list on top; landscape: list on the left. `false` swaps |
 | `layout.event_background` ⚙ | `false` | `false`: thin calendar-colored bar on the side; `true`: whole row filled with the calendar color ([Event style](#event-style)) |

@@ -22,5 +22,5 @@ ori = a.orientation or cfg["display"].get("orientation", "portrait")
 ws = 0 if cfg["week_start"] == "monday" else 6
 lay = cfg.get("layout", {})
 render(events, now, ori, ws, lay.get("agenda_first", True), lay.get("event_background", False), cfg.get("locale", "en"), lay.get("theme", "default"),
-       lay.get("show_calendar", True)).save(a.out)
+       lay.get("show_calendar", True), lay.get("calendar_view", "month")).save(a.out)
 print(f"{len(events)} eventos -> {a.out}")

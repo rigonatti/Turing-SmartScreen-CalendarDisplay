@@ -69,7 +69,10 @@ for theme in ("default", "rigonatti"):
                 for evs in ([], many[:1], many):
                     render(evs, t - timedelta(minutes=30), o, 0, True, bg, loc, theme)
                     render(evs, t - timedelta(minutes=30), o, 0, True, bg, loc, theme, show_calendar=False)
+                    for ws in (0, 6):
+                        render(evs, t - timedelta(minutes=30), o, ws, True, bg, loc, theme, calendar_view="week")
                     render(evs, t - timedelta(minutes=30), o, 0, False, bg, loc, theme)
 assert render(many, t, "landscape", 0, True, False, "en", "rigonatti").tobytes() != render(many, t, "landscape", 0, True, False, "en", "default").tobytes()
 assert render(many, t, "landscape", 0, True, False, "en", "default", show_calendar=False).tobytes() != render(many, t, "landscape", 0, True, False, "en", "default").tobytes()
+assert render(many, t, "portrait", 0, True, False, "en", "default", calendar_view="week").tobytes() != render(many, t, "portrait", 0, True, False, "en", "default").tobytes()
 print("ok")
