@@ -30,6 +30,13 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 
 ![rigonatti com linhas coloridas](docs/images/theme-rigonatti-landscape-bg.png)
 
+## Estilo dos compromissos
+`layout.event_background` (ou **Estilo dos compromissos** na página web) escolhe como cada evento mostra a cor do calendário. Vale para os dois temas e todos os layouts.
+
+| `false` — Barra colorida na lateral | `true` — Fundo colorido |
+|---|---|
+| ![barra lateral](docs/images/style-bar.png) | ![fundo colorido](docs/images/style-background.png) |
+
 ## Layout só com a lista
 Defina `layout.show_calendar: false` (ou desmarque **Mostrar o calendário mensal** na página web) para esconder a grade do mês. O cabeçalho (hora e data) continua no topo e a lista usa o resto da tela: cabem mais compromissos e os títulos ganham espaço. Vale para os dois temas, todas as orientações e as linhas coloridas; `layout.agenda_first` não tem efeito nesse modo.
 
@@ -106,7 +113,7 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal ([Layout só com a lista](#layout-só-com-a-lista)) |
 | `layout.agenda_first` ⚙ | `true` | retrato: lista em cima; paisagem: lista à esquerda. `false` inverte |
-| `layout.event_background` ⚙ | `false` | compromissos com fundo na cor do calendário |
+| `layout.event_background` ⚙ | `false` | `false`: barra fina colorida na lateral; `true`: linha inteira preenchida com a cor do calendário ([Estilo dos compromissos](#estilo-dos-compromissos)) |
 | `locale` ⚙ | `en` | idioma da tela: `en`, `pt-BR` |
 | `timezone` | `America/Sao_Paulo` | fuso IANA usado para exibir os eventos |
 | `week_start` | `monday` | `monday` ou `sunday` |

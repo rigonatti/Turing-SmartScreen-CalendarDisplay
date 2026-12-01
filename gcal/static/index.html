@@ -65,7 +65,9 @@
     <p class="hint" data-i18n="show_cal_hint">Turn off to show only the event list, using the whole screen.</p>
     <label for="agenda_first" data-i18n="tpl">Template (position of calendar and list)</label>
     <select id="agenda_first"><option value="1"></option><option value="0"></option></select>
-    <label class="switch" style="margin-top:14px"><input type="checkbox" id="event_background"> <span data-i18n="bg">Events with a background in the calendar's color</span></label>
+    <label for="event_style" data-i18n="style">Event style</label>
+    <select id="event_style"><option value="bar" data-i18n="style_bar">Side color bar</option><option value="background" data-i18n="style_bg">Colored background</option></select>
+    <p class="hint" data-i18n="style_hint">Color each event with its calendar's color: a thin bar on the side, or the whole row filled.</p>
   </section>
   <section>
     <h2 data-i18n="flash_h">Flash alert</h2>
@@ -109,7 +111,8 @@ const T = {
     portrait:'Portrait', reverse_portrait:'Portrait (flipped)', tpl:'Template (position of calendar and list)',
     tpl_l0:'Event list on the left · Calendar on the right', tpl_l1:'Calendar on the left · Event list on the right',
     tpl_p0:'Event list on top · Calendar below', tpl_p1:'Calendar on top · Event list below',
-    bg:"Events with a background in the calendar's color",
+    style:'Event style', style_bar:'Side color bar', style_bg:'Colored background',
+    style_hint:"Color each event with its calendar's color: a thin bar on the side, or the whole row filled.",
     flash_h:'Flash alert', flash_on:'Flash the screen before events', when:'When to alert',
     when_0:'At event time', when_1:'1 minute before', when_5:'5 minutes before', when_10:'10 minutes before',
     custom:'Custom…', when_ph:'minutes before', dur:'Flash duration', dur_3:'3 seconds', dur_5:'5 seconds', dur_ph:'seconds',
@@ -131,7 +134,8 @@ const T = {
     portrait:'Retrato', reverse_portrait:'Retrato invertido', tpl:'Template (posição do calendário e da lista)',
     tpl_l0:'Lista de compromissos à esquerda · Calendário à direita', tpl_l1:'Calendário à esquerda · Lista de compromissos à direita',
     tpl_p0:'Lista de compromissos em cima · Calendário embaixo', tpl_p1:'Calendário em cima · Lista de compromissos embaixo',
-    bg:'Compromissos com fundo na cor do calendário',
+    style:'Estilo dos compromissos', style_bar:'Barra colorida na lateral', style_bg:'Fundo colorido',
+    style_hint:'Cada compromisso usa a cor do seu calendário: uma barra fina na lateral ou a linha inteira preenchida.',
     flash_h:'Flash de aviso', flash_on:'Piscar a tela antes dos compromissos', when:'Quando avisar',
     when_0:'Na hora do evento', when_1:'1 minuto antes', when_5:'5 minutos antes', when_10:'10 minutos antes',
     custom:'Personalizado…', when_ph:'minutos antes', dur:'Duração do flash', dur_3:'3 segundos', dur_5:'5 segundos', dur_ph:'segundos',
@@ -194,13 +198,13 @@ function tplLabels() {
 let timer; function refresh() { tplLabels(); syncVis(); clearTimeout(timer); timer = setTimeout(() => {
   const o = $('orientation').value, img = $('pimg');
   img.className = o.includes('landscape') ? 'landscape' : 'portrait';
-  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&show_calendar=${$('show_calendar').checked ? 1 : 0}&agenda_first=${$('agenda_first').value}&event_background=${$('event_background').checked ? 1 : 0}&t=${Date.now()}`; }, 150); }
+  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&show_calendar=${$('show_calendar').checked ? 1 : 0}&agenda_first=${$('agenda_first').value}&event_background=${$('event_style').value === 'background' ? 1 : 0}&t=${Date.now()}`; }, 150); }
 
 async function load() {
   const s = await api('GET', '/api/settings');
   $('cals').innerHTML = ''; s.calendars.forEach(addRow);
   $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('show_calendar').checked = s.show_calendar; $('agenda_first').value = s.agenda_first ? '1' : '0';
-  $('event_background').checked = s.event_background; $('alerts_enabled').checked = s.alerts.enabled;
+  $('event_style').value = s.event_background ? 'background' : 'bar'; $('alerts_enabled').checked = s.alerts.enabled;
   whenSel(s.alerts.minutes_before); durSel(s.alerts.flash_seconds); refresh(); say('');
 }
 function collect() {
@@ -209,7 +213,7 @@ function collect() {
     calendars: [...document.querySelectorAll('.cal')].map(d => { const i = d.querySelectorAll('input');
       return {id: d.dataset.id || null, color: i[0].value, name: i[1].value, url: i[2].value.trim()}; }),
     orientation: $('orientation').value, locale: $('locale').value, theme: $('theme').value, show_calendar: $('show_calendar').checked, agenda_first: $('agenda_first').value === '1',
-    event_background: $('event_background').checked,
+    event_background: $('event_style').value === 'background',
     alerts: {enabled: $('alerts_enabled').checked, minutes_before: num('when', 'when_custom'), flash_seconds: num('dur', 'dur_custom')}
   };
 }
@@ -218,7 +222,7 @@ $('reload').onclick = () => load();
 $('save').onclick = async () => { say(t('saving'));
   try { await api('PUT', '/api/settings', collect()); await load(); say(t('saved'), 'ok'); }
   catch (e) { say(e.message, 'err'); } };
-for (const id of ['orientation','locale','theme','show_calendar','agenda_first','event_background','alerts_enabled','when','dur']) $(id).onchange = refresh;
+for (const id of ['orientation','locale','theme','show_calendar','agenda_first','event_style','alerts_enabled','when','dur']) $(id).onchange = refresh;
 $('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('gcal-lang', lang); applyI18n(); };
 applyI18n();
 load().catch(e => say(e.message, 'err'));

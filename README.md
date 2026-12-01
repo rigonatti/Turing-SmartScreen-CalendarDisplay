@@ -30,6 +30,13 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 
 ![rigonatti with colored rows](docs/images/theme-rigonatti-landscape-bg.png)
 
+## Event style
+`layout.event_background` (or **Event style** on the web page) chooses how an event shows its calendar color. It works with both themes and every layout.
+
+| `false` — Side color bar | `true` — Colored background |
+|---|---|
+| ![side bar](docs/images/style-bar.png) | ![colored background](docs/images/style-background.png) |
+
 ## Agenda-only layout
 Set `layout.show_calendar: false` (or untick **Show the monthly calendar** on the web page) to hide the month grid. The header (clock and date) stays on top and the event list uses the rest of the screen: more events fit, and titles get more room. It works with both themes, every orientation and the colored rows; `layout.agenda_first` has no effect in this mode.
 
@@ -107,7 +114,7 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `layout.theme` ⚙ | `default` | event list style: `default` or `rigonatti` ([Themes](#themes)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar ([Agenda-only layout](#agenda-only-layout)) |
 | `layout.agenda_first` ⚙ | `true` | portrait: list on top; landscape: list on the left. `false` swaps |
-| `layout.event_background` ⚙ | `false` | event rows filled with the calendar color |
+| `layout.event_background` ⚙ | `false` | `false`: thin calendar-colored bar on the side; `true`: whole row filled with the calendar color ([Event style](#event-style)) |
 | `locale` ⚙ | `en` | screen language: `en`, `pt-BR` |
 | `timezone` | `America/Sao_Paulo` | IANA zone used to display events |
 | `week_start` | `monday` | `monday` or `sunday` |
