@@ -37,6 +37,7 @@ MSG = {  # API error messages: the language comes from the X-Lang header (defaul
     "bad_locale": ("invalid screen language", "idioma da tela inválido"),
     "bad_theme": ("invalid event list theme", "tema da lista inválido"),
     "bad_view": ("invalid calendar view", "visão do calendário inválida"),
+    "second_vs_now": ("the second flash can't be used when the first flash is \"at event time\"", "o segundo flash não pode ser usado quando o primeiro é \"na hora do evento\""),
     "bad_mode": ("invalid display mode", "modo de visualização inválido"),
     "bad_times": ("invalid flash times", "tempos do flash inválidos"),
     "bad_minutes": ("flash lead time: 0 to 1440 minutes", "antecedência do flash: 0 a 1440 minutos"),
@@ -96,6 +97,7 @@ class Store:
             "agenda_first": cfg.get("layout", {}).get("agenda_first", True),
             "event_background": cfg.get("layout", {}).get("event_background", False),
             "alerts": {"enabled": a.get("enabled", True), "minutes_before": int(mins),
+                       "second_flash": bool(a.get("second_flash", False)) and int(mins) != 0,
                        "flash_seconds": a.get("flash_seconds", 3)},
         }
 
@@ -143,6 +145,9 @@ class Store:
             raise ValidationError("bad_minutes")
         if not 1 <= flash <= 120:
             raise ValidationError("bad_seconds")
+        second = bool(al.get("second_flash", False))
+        if second and mins == 0:
+            raise ValidationError("second_vs_now")
         out = {
             "calendars": cals,
             "display": {"orientation": o},
@@ -150,7 +155,7 @@ class Store:
             "layout": {"theme": theme, "show_calendar": bool(p.get("show_calendar", True)), "calendar_view": view,
                        "agenda_first": bool(p.get("agenda_first", True)),
                        "event_background": bool(p.get("event_background", False))},
-            "alerts": {"enabled": bool(al.get("enabled", True)), "minutes_before": mins,
+            "alerts": {"enabled": bool(al.get("enabled", True)), "minutes_before": mins, "second_flash": second,
                        "flash_seconds": int(flash) if flash == int(flash) else flash},
         }
         sp = settings_path(self.config_path)

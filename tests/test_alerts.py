@@ -51,6 +51,28 @@ st0: dict = {}
 assert pick_alert(ev, t + timedelta(seconds=6), S0, st0, lambda: 0.0) is not None   # loop was 6 s late
 assert pick_alert(ev, t + timedelta(minutes=30), S0, st0, lambda: 0.0) is None     # event in progress: no alert
 (Path(__file__).resolve().parent.parent / "out").mkdir(exist_ok=True)
+# second flash: extra 3 s flash at event time, on top of the first flash
+SF = alert_settings({"alerts": {"minutes_before": 5, "flash_seconds": 10, "second_flash": True}})
+assert SF["second_flash"] and SF["minutes_before"] == [5, 0]
+assert pick_alert(ev, t - timedelta(minutes=5), SF)[1] == 5                       # first flash still works
+assert pick_alert(ev, t - timedelta(minutes=2), SF) is None
+stf: dict = {}
+clk2 = [50.0]
+q = lambda dt: pick_alert(ev, t + timedelta(seconds=dt), SF, stf, lambda: clk2[0])
+assert q(0)[1] == 0                                                              # at event time
+clk2[0] = 52.9
+assert q(2.9) is not None                                                        # 3 s, not the first flash's 10 s
+clk2[0] = 53.1
+assert q(3.1) is None
+assert pick_alert(ev, t + timedelta(seconds=11), SF) is None                      # nothing once the event is under way
+# mutual exclusion: first flash "at event time" disables the second flash
+SX = alert_settings({"alerts": {"minutes_before": 0, "second_flash": True, "flash_seconds": 7}})
+assert SX["second_flash"] is False and SX["minutes_before"] == [0]
+SL = alert_settings({"alerts": {"minutes_before": [10, 0], "second_flash": True}})
+assert SL["second_flash"] is False
+assert alert_settings({})["second_flash"] is False
+# "starting now" text on the alert screen at event time
+assert render_alert(ev[0], t, "portrait", 0).tobytes() != render_alert(ev[0], t - timedelta(minutes=5), "portrait", 0).tobytes()
 for o in ("portrait", "landscape"):
     for ph in (0, 1):
         im = render_alert(Event("Very long meeting title about the quarterly strategy review with the board and customers", t, t, "#FF9500", False, "Work"), t - timedelta(minutes=5), o, ph)

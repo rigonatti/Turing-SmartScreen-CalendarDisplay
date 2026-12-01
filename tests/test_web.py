@@ -52,7 +52,7 @@ cid = v["calendars"][0]["id"]
 body = {"calendars": [{"id": cid, "name": "Work", "color": "#00ff00", "url": ""},
                       {"id": None, "name": "Home", "color": "#ff9500", "url": "webcal://x.example/cal.ics"}],
         "orientation": "reverse_landscape", "locale": "pt-BR", "theme": "rigonatti", "show_calendar": False, "calendar_view": "week", "agenda_first": False, "event_background": True,
-        "alerts": {"enabled": True, "minutes_before": 0, "flash_seconds": 5}}
+        "alerts": {"enabled": True, "minutes_before": 5, "second_flash": True, "flash_seconds": 5}}
 st, raw = call("PUT", "/api/settings", body)
 assert st == 200, raw
 cfg = load_config(cfgp)
@@ -63,7 +63,8 @@ assert cfg["locale"] == "pt-BR" and v["locale"] == "en"                      # d
 assert v["theme"] == "default" and v["show_calendar"] is True
 assert v["calendar_view"] == "month"
 assert cfg["layout"] == {"theme": "rigonatti", "show_calendar": False, "calendar_view": "week", "agenda_first": False, "event_background": True}
-assert cfg["alerts"] == {"enabled": True, "minutes_before": 0, "flash_seconds": 5}
+assert cfg["alerts"] == {"enabled": True, "minutes_before": 5, "second_flash": True, "flash_seconds": 5}
+assert v["alerts"]["second_flash"] is False                                  # default: off
 assert oct(settings_path(cfgp).stat().st_mode & 0o777) == "0o600"
 assert "SECRET" not in cfgp.read_text() and cfgp.read_text().count(SECRET) == 1      # config.yaml intacto
 
@@ -83,6 +84,7 @@ def bad(**kw):
 bad(orientation="diagonal")
 bad(locale="fr")
 bad(theme="neon")
+bad(alerts={"enabled": True, "minutes_before": 0, "second_flash": True, "flash_seconds": 3})   # second flash vs "at event time"
 bad(calendar_view="year")
 bad(alerts={"enabled": True, "minutes_before": -1, "flash_seconds": 3})
 bad(alerts={"enabled": True, "minutes_before": 5, "flash_seconds": 0})

@@ -16,6 +16,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 - Screen language: English (default) or Portuguese (pt-BR).
 - **Weekly calendar view:** a one-row strip with the current week on top and the event list below (see [Weekly calendar view](#weekly-calendar-view)).
 - **Agenda-only layout:** hide the monthly calendar and use the whole screen for the event list (see [Agenda-only layout](#agenda-only-layout)).
+- **Flash alerts:** a first flash N minutes before the event and an optional **second flash** exactly at event time (see [Flash alerts](#flash-alerts)).
 - Two event-list themes: **Default**, and **Rigonatti Theme** (see [Themes](#themes)).
 - Settings web page (English/Portuguese) with live preview; changes apply to the screen in seconds, no restart.
 - Calendar data is cached, so the screen keeps working when the network is down.
@@ -30,6 +31,17 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 **Rigonatti Theme:** each event shows its **start time in a big font at the top-left**, with the **calendar name right below it**; the title sits to the right (up to two lines). A **separator with a day label** (Today / Tomorrow / weekday + date) divides the events of different days, and the list shows as many events as fit the available height. An event in progress shows "Now · until HH:MM". All-day events show "All day" instead of a time. With `layout.event_background: true` rows are filled with the calendar color:
 
 ![rigonatti with colored rows](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Flash alerts
+The screen flashes full-screen in the event's calendar color, showing the calendar name, the title and the start time.
+
+- **First flash** (`alerts.minutes_before`, default `5`): *at event time*, 1, 5 or 10 minutes before, or any number of minutes (or a list). It lasts `alerts.flash_seconds` (default 3 s).
+- **Second flash** (`alerts.second_flash`, default off): an extra flash that **always lasts 3 s** exactly when the event starts, with "Starting now". It is meant to be used together with an earlier first flash (for example 5 minutes before).
+- The two options **exclude each other**: if the first flash is set to *at event time* (`0`), the second flash is disabled; and while the second flash is on, *at event time* can't be chosen for the first one. The settings page enforces this, and the configuration file follows the same rule (the second flash is ignored if `minutes_before` includes `0`).
+
+| First flash (5 min before) | Second flash (at event time) |
+|---|---|
+| ![first flash](docs/images/alert.png) | ![second flash](docs/images/alert-now.png) |
 
 ## Event style
 `layout.event_background` (or **Event style** on the web page) chooses how an event shows its calendar color. It works with both themes and every layout.
@@ -95,7 +107,7 @@ journalctl -u gcal -f
 To go back to your previous screen program: `sudo systemctl disable --now gcal && sudo systemctl start <your-service>`.
 
 ## Settings web page
-Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, calendar view (month grid or weekly strip), whether to show the calendar, template (list/calendar position), event style, screen language and the flash alert (on/off, when, duration). A preview updates as you change options.
+Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, calendar view (month grid or weekly strip), whether to show the calendar, template (list/calendar position), event style, screen language and the flash alerts (on/off, when, duration, second flash). A preview updates as you change options.
 
 - Choices are saved to `settings.json` next to `config.yaml` (git-ignored, mode 600) and **override** the same keys in `config.yaml`. The `gcal` service reloads it automatically.
 - Saved calendar URLs are never sent back to the browser (secret tokens are masked). Leave a URL field empty to keep the current one.
@@ -130,7 +142,8 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `refresh.events_minutes` | `5` | calendar download interval |
 | `alerts.enabled` ⚙ | `true` | flash before events |
 | `alerts.minutes_before` ⚙ | `5` | number or list; `0` = at event start; `[10, 5]` alerts twice |
-| `alerts.flash_seconds` ⚙ | `3` | flash duration |
+| `alerts.second_flash` ⚙ | `false` | extra 3 s flash exactly at event time; disabled when `minutes_before` includes `0` ([Flash alerts](#flash-alerts)) |
+| `alerts.flash_seconds` ⚙ | `3` | duration of the first flash |
 | `alerts.blink_interval` | `0` | minimum seconds per frame (a frame already takes ~2 s over USB serial) |
 | `alerts.only_calendars` | `[]` | restrict alerts to these calendar names |
 | `ignore.description_contains` / `title_contains` / `title_equals` | `[]` | hide matching events (case/accent-insensitive); also valid inside a calendar entry |

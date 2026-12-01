@@ -16,6 +16,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 - Idioma da tela: inglês (padrão) ou português (pt-BR).
 - **Visão semanal:** uma faixa de uma linha com a semana atual no topo e a lista de compromissos abaixo (veja [Visão semanal](#visão-semanal)).
 - **Layout só com a lista:** esconda o calendário mensal e use a tela inteira para os compromissos (veja [Layout só com a lista](#layout-só-com-a-lista)).
+- **Alertas em flash:** um primeiro flash N minutos antes do evento e um **segundo flash** opcional exatamente na hora do evento (veja [Alertas em flash](#alertas-em-flash)).
 - Dois temas para a lista: **Default** e **Rigonatti Theme** (veja [Temas](#temas)).
 - Página de configuração (inglês/português) com pré-visualização; as mudanças chegam à tela em segundos, sem reiniciar.
 - Dados em cache: a tela continua funcionando sem rede.
@@ -30,6 +31,17 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 **Rigonatti Theme:** cada evento mostra o **horário de início em fonte grande no canto superior esquerdo**, com o **nome do calendário logo abaixo**; o título fica à direita (até duas linhas). Um **separador com o nome do dia** (Hoje / Amanhã / dia da semana + data) divide os eventos de dias diferentes, e a lista mostra quantos eventos couberem na altura disponível. Evento em andamento mostra "Agora · até HH:MM". Evento de dia inteiro mostra "Dia todo" no lugar do horário. Com `layout.event_background: true` as linhas ficam preenchidas com a cor do calendário:
 
 ![rigonatti com linhas coloridas](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Alertas em flash
+A tela pisca em tela cheia na cor do calendário do evento, mostrando o nome do calendário, o título e o horário.
+
+- **Primeiro flash** (`alerts.minutes_before`, padrão `5`): *na hora do evento*, 1, 5 ou 10 minutos antes, ou qualquer número de minutos (ou uma lista). Dura `alerts.flash_seconds` (padrão 3 s).
+- **Segundo flash** (`alerts.second_flash`, padrão desligado): um flash extra que **sempre dura 3 s** exatamente quando o evento começa, com "Começando agora". Serve para usar junto com um primeiro flash antecipado (por exemplo, 5 minutos antes).
+- As duas opções **se excluem**: se o primeiro flash estiver em *na hora do evento* (`0`), o segundo é desativado; e enquanto o segundo estiver ligado, não dá para escolher *na hora do evento* no primeiro. A página de configuração garante isso, e o arquivo de configuração segue a mesma regra (o segundo flash é ignorado se `minutes_before` incluir `0`).
+
+| Primeiro flash (5 min antes) | Segundo flash (na hora do evento) |
+|---|---|
+| ![primeiro flash](docs/images/alert.png) | ![segundo flash](docs/images/alert-now.png) |
 
 ## Estilo dos compromissos
 `layout.event_background` (ou **Estilo dos compromissos** na página web) escolhe como cada evento mostra a cor do calendário. Vale para os dois temas e todos os layouts.
@@ -94,7 +106,7 @@ journalctl -u gcal -f
 Para voltar ao programa anterior: `sudo systemctl disable --now gcal && sudo systemctl start <seu-serviço>`.
 
 ## Página de configuração
-Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, visão do calendário (grade do mês ou faixa semanal), se mostra o calendário, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e o flash (liga/desliga, quando e por quanto tempo). A pré-visualização muda conforme você ajusta.
+Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, visão do calendário (grade do mês ou faixa semanal), se mostra o calendário, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e os alertas em flash (liga/desliga, quando, duração e segundo flash). A pré-visualização muda conforme você ajusta.
 
 - As escolhas vão para `settings.json` ao lado do `config.yaml` (fora do git, permissão 600) e **sobrepõem** as mesmas chaves do `config.yaml`. O serviço `gcal` recarrega sozinho.
 - As URLs salvas nunca voltam ao navegador (o token secreto aparece mascarado). Campo de URL vazio mantém a atual.
@@ -129,7 +141,8 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `refresh.events_minutes` | `5` | intervalo de download dos calendários |
 | `alerts.enabled` ⚙ | `true` | flash antes dos eventos |
 | `alerts.minutes_before` ⚙ | `5` | número ou lista; `0` = na hora do evento; `[10, 5]` avisa duas vezes |
-| `alerts.flash_seconds` ⚙ | `3` | duração do flash |
+| `alerts.second_flash` ⚙ | `false` | flash extra de 3 s exatamente na hora do evento; desativado se `minutes_before` incluir `0` ([Alertas em flash](#alertas-em-flash)) |
+| `alerts.flash_seconds` ⚙ | `3` | duração do primeiro flash |
 | `alerts.blink_interval` | `0` | segundos mínimos por quadro (um quadro já leva ~2 s na serial USB) |
 | `alerts.only_calendars` | `[]` | restringe os avisos a estes nomes de calendário |
 | `ignore.description_contains` / `title_contains` / `title_equals` | `[]` | oculta eventos (ignora maiúsculas e acentos); vale também dentro de um calendário |

@@ -89,6 +89,8 @@
         <select id="dur"><option value="3" data-i18n="dur_3">3 seconds</option><option value="5" data-i18n="dur_5">5 seconds</option><option value="custom" data-i18n="custom">Custom…</option></select>
         <input type="number" id="dur_custom" min="1" max="120" data-i18n-ph="dur_ph" placeholder="seconds" hidden>
       </div>
+      <label class="switch" style="margin-top:14px"><input type="checkbox" id="second_flash"> <span data-i18n="second">Second flash at event time</span></label>
+      <p class="hint" data-i18n="second_hint">Always flashes for 3 s when the event starts. Not available when the first flash is “At event time” (and that option is disabled while this one is on).</p>
       <p class="hint" data-i18n="flash_hint">Each frame takes about 2 s to reach the screen; 3 s shows 1–2 flashes.</p>
     </div>
   </section>
@@ -119,6 +121,8 @@ const T = {
     flash_h:'Flash alert', flash_on:'Flash the screen before events', when:'When to alert',
     when_0:'At event time', when_1:'1 minute before', when_5:'5 minutes before', when_10:'10 minutes before',
     custom:'Custom…', when_ph:'minutes before', dur:'Flash duration', dur_3:'3 seconds', dur_5:'5 seconds', dur_ph:'seconds',
+    second:'Second flash at event time',
+    second_hint:'Always flashes for 3 s when the event starts. Not available when the first flash is “At event time” (and that option is disabled while this one is on).',
     flash_hint:'Each frame takes about 2 s to reach the screen; 3 s shows 1–2 flashes.',
     preview_h:'Preview', preview_alt:'Screen preview',
     preview_hint:'Uses events already downloaded by the service. Updates instantly as you change options.',
@@ -143,6 +147,8 @@ const T = {
     flash_h:'Flash de aviso', flash_on:'Piscar a tela antes dos compromissos', when:'Quando avisar',
     when_0:'Na hora do evento', when_1:'1 minuto antes', when_5:'5 minutos antes', when_10:'10 minutos antes',
     custom:'Personalizado…', when_ph:'minutos antes', dur:'Duração do flash', dur_3:'3 segundos', dur_5:'5 segundos', dur_ph:'segundos',
+    second:'Segundo flash na hora do evento',
+    second_hint:'Sempre pisca por 3 s quando o evento começa. Indisponível quando o primeiro flash é “Na hora do evento” (e essa opção fica desativada enquanto este estiver ligado).',
     flash_hint:'Cada quadro leva cerca de 2 s para chegar à tela; 3 s mostram 1–2 piscadas.',
     preview_h:'Pré-visualização', preview_alt:'Prévia da tela',
     preview_hint:'Usa os eventos já baixados pelo serviço. Muda na hora conforme você ajusta as opções.',
@@ -193,7 +199,14 @@ function whenSel(v) { const std = ['0','1','5','10']; $('when').value = std.incl
   $('when_custom').value = std.includes(String(v)) ? '' : v; }
 function durSel(v) { const std = ['3','5']; $('dur').value = std.includes(String(v)) ? String(v) : 'custom';
   $('dur_custom').value = std.includes(String(v)) ? '' : v; }
-function syncVis() { $('calendar_view').disabled = !$('show_calendar').checked;
+function whenMinutes() { return $('when').value === 'custom' ? Number($('when_custom').value || 0) : Number($('when').value); }
+function syncVis() {
+  const atTime = whenMinutes() === 0;                              // first flash "at event time" -> second flash off
+  if (atTime) $('second_flash').checked = false;
+  $('second_flash').disabled = atTime;
+  $('when').options[0].disabled = $('second_flash').checked;       // and vice versa
+  if ($('second_flash').checked && $('when').value === '0') $('when').value = '5';
+  $('when_custom').min = $('second_flash').checked ? 1 : 0; $('calendar_view').disabled = !$('show_calendar').checked;
   $('agenda_first').disabled = !$('show_calendar').checked || $('calendar_view').value === 'week'; $('when_custom').hidden = $('when').value !== 'custom'; $('dur_custom').hidden = $('dur').value !== 'custom';
   $('alert_opts').hidden = !$('alerts_enabled').checked; }
 function tplLabels() {
@@ -210,7 +223,7 @@ async function load() {
   $('cals').innerHTML = ''; s.calendars.forEach(addRow);
   $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('show_calendar').checked = s.show_calendar; $('calendar_view').value = s.calendar_view; $('agenda_first').value = s.agenda_first ? '1' : '0';
   $('event_style').value = s.event_background ? 'background' : 'bar'; $('alerts_enabled').checked = s.alerts.enabled;
-  whenSel(s.alerts.minutes_before); durSel(s.alerts.flash_seconds); refresh(); say('');
+  whenSel(s.alerts.minutes_before); $('second_flash').checked = s.alerts.second_flash; durSel(s.alerts.flash_seconds); refresh(); say('');
 }
 function collect() {
   const num = (sel, cust) => $(sel).value === 'custom' ? Number($(cust).value) : Number($(sel).value);
@@ -219,7 +232,7 @@ function collect() {
       return {id: d.dataset.id || null, color: i[0].value, name: i[1].value, url: i[2].value.trim()}; }),
     orientation: $('orientation').value, locale: $('locale').value, theme: $('theme').value, show_calendar: $('show_calendar').checked, calendar_view: $('calendar_view').value, agenda_first: $('agenda_first').value === '1',
     event_background: $('event_style').value === 'background',
-    alerts: {enabled: $('alerts_enabled').checked, minutes_before: num('when', 'when_custom'), flash_seconds: num('dur', 'dur_custom')}
+    alerts: {enabled: $('alerts_enabled').checked, minutes_before: num('when', 'when_custom'), second_flash: $('second_flash').checked, flash_seconds: num('dur', 'dur_custom')}
   };
 }
 $('add').onclick = () => addRow().querySelector('input[type=text]').focus();
@@ -227,7 +240,7 @@ $('reload').onclick = () => load();
 $('save').onclick = async () => { say(t('saving'));
   try { await api('PUT', '/api/settings', collect()); await load(); say(t('saved'), 'ok'); }
   catch (e) { say(e.message, 'err'); } };
-for (const id of ['orientation','locale','theme','show_calendar','calendar_view','agenda_first','event_style','alerts_enabled','when','dur']) $(id).onchange = refresh;
+for (const id of ['orientation','locale','theme','show_calendar','calendar_view','agenda_first','event_style','alerts_enabled','when','dur','second_flash']) $(id).onchange = refresh;
 $('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('gcal-lang', lang); applyI18n(); };
 applyI18n();
 load().catch(e => say(e.message, 'err'));

@@ -25,7 +25,7 @@ STRINGS = {
         "days_short": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
         "date": "{month} {day}", "today": "Today", "tomorrow": "Tomorrow", "all_day": "All day",
         "now_until": "Now · until {t}", "none": "No events", "event": "Event",
-        "in_min": "in {n} min", "in_lt1": "in less than 1 min",
+        "in_min": "in {n} min", "in_lt1": "in less than 1 min", "starting": "Starting now",
     },
     "pt-BR": {
         "months": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
@@ -34,7 +34,7 @@ STRINGS = {
         "days_short": ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"],
         "date": "{day} de {month}", "today": "Hoje", "tomorrow": "Amanhã", "all_day": "Dia todo",
         "now_until": "Agora · até {t}", "none": "Sem compromissos", "event": "Compromisso",
-        "in_min": "em {n} min", "in_lt1": "em menos de 1 min",
+        "in_min": "em {n} min", "in_lt1": "em menos de 1 min", "starting": "Começando agora",
     },
 }
 LOCALES = list(STRINGS)
@@ -375,6 +375,6 @@ def render_alert(event: Event, now: datetime, orientation: str = "portrait", pha
     ty, tsize = (h * 0.64, 52) if land else (h * 0.70, 64)
     d.text((w / 2, ty), f"{event.start:%H:%M}", font=_font(True, tsize), fill=fg, anchor="mt")
     secs = (event.start - now).total_seconds()
-    left = S["in_lt1"] if secs < 60 else S["in_min"].format(n=int((secs + 59) // 60))
+    left = S["starting"] if secs <= 0 else S["in_lt1"] if secs < 60 else S["in_min"].format(n=int((secs + 59) // 60))
     d.text((w / 2, ty + tsize + 14), left, font=_font(False, 20), fill=fg, anchor="mt")
     return img

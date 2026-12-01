@@ -19,6 +19,7 @@ layout:
 alerts:                      # full-screen flash before each event
   enabled: true
   minutes_before: 5          # number or list; 0 = at event time; e.g. [10, 5] alerts twice
+  second_flash: false        # extra 3 s flash exactly when the event starts; ignored if minutes_before includes 0
   flash_seconds: 3           # how long the flash lasts (each frame takes ~2 s to reach the screen)
   blink_interval: 0          # minimum seconds per frame (0 = as fast as the serial link allows)
   only_calendars: []         # empty = all calendars; e.g. ["Work"]
