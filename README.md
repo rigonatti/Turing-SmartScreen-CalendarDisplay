@@ -51,14 +51,14 @@ The screen flashes full-screen in the event's calendar color, showing the calend
 | ![side bar](docs/images/style-bar.png) | ![colored background](docs/images/style-background.png) |
 
 ## Weekly calendar view
-Set `layout.calendar_view: week` (or **Calendar view → Weekly strip** on the web page) to replace the month grid with a compact **one-row calendar of the current week** at the top, with the event list below it. Each day shows its weekday and number, today is highlighted and days with events get colored dots. The week starts on `week_start`. It works with both themes, both event styles and every orientation; `layout.agenda_first` has no effect in this view (the strip is always on top).
+Set `layout.calendar_view: week` (or **Calendar view → Weekly strip** on the web page) to replace the month grid with a compact **one-row calendar of the current week** at the top, with the event list below it. Each day shows its weekday and number, today is highlighted and days with events get colored dots. The week starts on `week_start`. It works with both themes, both event styles and every orientation. In this view `layout.agenda_first` and `layout.show_calendar` have no effect (the strip is always on top), and the settings page switches **Show the monthly calendar** off and disables it while **Weekly strip** is selected.
 
 | Landscape (Rigonatti Theme) | Portrait (default theme, colored background) |
 |---|---|
 | ![weekly landscape](docs/images/weekly-landscape.png) | ![weekly portrait](docs/images/weekly-portrait.png) |
 
 ## Agenda-only layout
-Set `layout.show_calendar: false` (or untick **Show the monthly calendar** on the web page) to hide the month grid. The header (clock and date) stays on top and the event list uses the rest of the screen: more events fit, and titles get more room. It works with both themes, every orientation and the colored rows; `layout.agenda_first` has no effect in this mode.
+Set `layout.show_calendar: false` (or untick **Show the monthly calendar** on the web page) to hide the month grid. The header (clock and date) stays on top and the event list uses the rest of the screen: more events fit, and titles get more room. It works with both themes, every orientation and the colored rows; `layout.agenda_first` has no effect in this mode. It applies to the monthly view (`layout.calendar_view: month`); the weekly strip always shows its own calendar row.
 
 | Landscape (Rigonatti Theme) | Portrait (default theme) |
 |---|---|
@@ -133,7 +133,7 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `display.reset_on_start` | `false` | reset the screen at start (+5 s) |
 | `layout.theme` ⚙ | `default` | event list style: `default` or `rigonatti` ([Themes](#themes)) |
 | `layout.calendar_view` ⚙ | `month` | `month`: monthly grid; `week`: one-row current-week strip with the list below ([Weekly calendar view](#weekly-calendar-view)) |
-| `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar ([Agenda-only layout](#agenda-only-layout)) |
+| `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar; only for `calendar_view: month` ([Agenda-only layout](#agenda-only-layout)) |
 | `layout.agenda_first` ⚙ | `true` | portrait: list on top; landscape: list on the left. `false` swaps |
 | `layout.event_background` ⚙ | `false` | `false`: thin calendar-colored bar on the side; `true`: whole row filled with the calendar color ([Event style](#event-style)) |
 | `locale` ⚙ | `en` | screen language: `en`, `pt-BR` |

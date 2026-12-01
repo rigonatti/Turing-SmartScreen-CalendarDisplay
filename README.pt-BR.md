@@ -51,14 +51,14 @@ A tela pisca em tela cheia na cor do calendário do evento, mostrando o nome do 
 | ![barra lateral](docs/images/style-bar.png) | ![fundo colorido](docs/images/style-background.png) |
 
 ## Visão semanal
-Defina `layout.calendar_view: week` (ou **Visão do calendário → Faixa semanal** na página web) para trocar a grade do mês por uma **faixa compacta de uma linha com a semana atual** no topo, e a lista de compromissos abaixo. Cada dia mostra o dia da semana e o número, hoje fica destacado e os dias com eventos ganham pontinhos coloridos. A semana começa em `week_start`. Vale para os dois temas, os dois estilos de compromisso e todas as orientações; `layout.agenda_first` não tem efeito nessa visão (a faixa fica sempre no topo).
+Defina `layout.calendar_view: week` (ou **Visão do calendário → Faixa semanal** na página web) para trocar a grade do mês por uma **faixa compacta de uma linha com a semana atual** no topo, e a lista de compromissos abaixo. Cada dia mostra o dia da semana e o número, hoje fica destacado e os dias com eventos ganham pontinhos coloridos. A semana começa em `week_start`. Vale para os dois temas, os dois estilos de compromisso e todas as orientações. Nessa visão `layout.agenda_first` e `layout.show_calendar` não têm efeito (a faixa fica sempre no topo), e a página de configuração desliga e desabilita **Mostrar o calendário** enquanto **Faixa semanal** estiver selecionada.
 
 | Paisagem (Rigonatti Theme) | Retrato (tema default, fundo colorido) |
 |---|---|
 | ![semanal paisagem](docs/images/weekly-landscape.png) | ![semanal retrato](docs/images/weekly-portrait.png) |
 
 ## Layout só com a lista
-Defina `layout.show_calendar: false` (ou desmarque **Mostrar o calendário mensal** na página web) para esconder a grade do mês. O cabeçalho (hora e data) continua no topo e a lista usa o resto da tela: cabem mais compromissos e os títulos ganham espaço. Vale para os dois temas, todas as orientações e as linhas coloridas; `layout.agenda_first` não tem efeito nesse modo.
+Defina `layout.show_calendar: false` (ou desmarque **Mostrar o calendário mensal** na página web) para esconder a grade do mês. O cabeçalho (hora e data) continua no topo e a lista usa o resto da tela: cabem mais compromissos e os títulos ganham espaço. Vale para os dois temas, todas as orientações e as linhas coloridas; `layout.agenda_first` não tem efeito nesse modo. Vale para a visão mensal (`layout.calendar_view: month`); a faixa semanal sempre mostra a sua própria linha de calendário.
 
 | Paisagem (Rigonatti Theme) | Retrato (tema default) |
 |---|---|
@@ -132,7 +132,7 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `display.reset_on_start` | `false` | reinicia a tela ao iniciar (+5 s) |
 | `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
 | `layout.calendar_view` ⚙ | `month` | `month`: grade mensal; `week`: faixa da semana atual com a lista abaixo ([Visão semanal](#visão-semanal)) |
-| `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal ([Layout só com a lista](#layout-só-com-a-lista)) |
+| `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal; só para `calendar_view: month` ([Layout só com a lista](#layout-só-com-a-lista)) |
 | `layout.agenda_first` ⚙ | `true` | retrato: lista em cima; paisagem: lista à esquerda. `false` inverte |
 | `layout.event_background` ⚙ | `false` | `false`: barra fina colorida na lateral; `true`: linha inteira preenchida com a cor do calendário ([Estilo dos compromissos](#estilo-dos-compromissos)) |
 | `locale` ⚙ | `en` | idioma da tela: `en`, `pt-BR` |

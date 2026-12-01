@@ -282,20 +282,14 @@ def render(events: list[Event], now: datetime, orientation: str = "portrait", we
            theme: str = "default", show_calendar: bool = True, calendar_view: str = "month") -> Image.Image:
     """agenda_first: portrait -> list on top, month below; landscape -> list on the left, month on the right.
     False swaps them (month first). show_calendar=False draws only the header and the event list (full screen).
-    calendar_view="week" replaces the month grid with a one-row week strip at the top, the event list below."""
+    calendar_view="week" replaces the month grid with a one-row week strip at the top, the event list below; it takes
+    precedence over show_calendar (which only matters for the month view)."""
     layout = LAYOUT_OF[orientation]
     S = _S(locale)
     agenda = AGENDAS.get(theme, _agenda)
     img = Image.new("RGB", SIZES[layout], BG)
     d = ImageDraw.Draw(img)
-    if not show_calendar:                                   # agenda-only: header + list over the whole screen
-        if layout == "portrait":
-            _header(d, (0, 0, 320, 62), now, big=True, S=S)
-            agenda(d, (0, 66, 320, 478), now, events, 8, S, event_background)
-        else:
-            _header(d, (0, 0, 480, 54), now, big=False, S=S)
-            agenda(d, (0, 58, 480, 316), now, events, 5, S, event_background)
-    elif calendar_view == "week":                           # week strip on top, event list below
+    if calendar_view == "week":                             # week strip on top, event list below (ignores show_calendar)
         if layout == "portrait":
             _header(d, (0, 0, 320, 62), now, big=True, S=S)
             _week(d, (0, 66, 320, 146), now, events, week_start, S)
@@ -304,6 +298,13 @@ def render(events: list[Event], now: datetime, orientation: str = "portrait", we
             _header(d, (0, 0, 480, 48), now, big=False, S=S)
             _week(d, (0, 52, 480, 118), now, events, week_start, S)
             agenda(d, (0, 124, 480, 316), now, events, 3, S, event_background)
+    elif not show_calendar:                                 # agenda-only (month view with the calendar hidden): header + list over the whole screen
+        if layout == "portrait":
+            _header(d, (0, 0, 320, 62), now, big=True, S=S)
+            agenda(d, (0, 66, 320, 478), now, events, 8, S, event_background)
+        else:
+            _header(d, (0, 0, 480, 54), now, big=False, S=S)
+            agenda(d, (0, 58, 480, 316), now, events, 5, S, event_background)
     elif layout == "portrait":
         _header(d, (0, 0, 320, 62), now, big=True, S=S)
         if agenda_first:

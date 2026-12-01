@@ -97,4 +97,9 @@ for theme in ("default", "rigonatti"):
 assert render(many, t, "landscape", 0, True, False, "en", "rigonatti").tobytes() != render(many, t, "landscape", 0, True, False, "en", "default").tobytes()
 assert render(many, t, "landscape", 0, True, False, "en", "default", show_calendar=False).tobytes() != render(many, t, "landscape", 0, True, False, "en", "default").tobytes()
 assert render(many, t, "portrait", 0, True, False, "en", "default", calendar_view="week").tobytes() != render(many, t, "portrait", 0, True, False, "en", "default").tobytes()
+# the weekly strip wins over show_calendar (the settings page keeps "show monthly calendar" off for it)
+wk_on = render(many, t, "portrait", 0, True, False, "en", "default", show_calendar=True, calendar_view="week")
+wk_off = render(many, t, "portrait", 0, True, False, "en", "default", show_calendar=False, calendar_view="week")
+assert wk_on.tobytes() == wk_off.tobytes()
+assert wk_off.tobytes() != render(many, t, "portrait", 0, True, False, "en", "default", show_calendar=False).tobytes()   # != agenda-only
 print("ok")

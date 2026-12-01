@@ -199,6 +199,7 @@ function whenSel(v) { const std = ['0','1','5','10']; $('when').value = std.incl
   $('when_custom').value = std.includes(String(v)) ? '' : v; }
 function durSel(v) { const std = ['3','5']; $('dur').value = std.includes(String(v)) ? String(v) : 'custom';
   $('dur_custom').value = std.includes(String(v)) ? '' : v; }
+let prevShow = true, wasWeek = false;
 function whenMinutes() { return $('when').value === 'custom' ? Number($('when_custom').value || 0) : Number($('when').value); }
 function syncVis() {
   const atTime = whenMinutes() === 0;                              // first flash "at event time" -> second flash off
@@ -206,8 +207,14 @@ function syncVis() {
   $('second_flash').disabled = atTime;
   $('when').options[0].disabled = $('second_flash').checked;       // and vice versa
   if ($('second_flash').checked && $('when').value === '0') $('when').value = '5';
-  $('when_custom').min = $('second_flash').checked ? 1 : 0; $('calendar_view').disabled = !$('show_calendar').checked;
-  $('agenda_first').disabled = !$('show_calendar').checked || $('calendar_view').value === 'week'; $('when_custom').hidden = $('when').value !== 'custom'; $('dur_custom').hidden = $('dur').value !== 'custom';
+  $('when_custom').min = $('second_flash').checked ? 1 : 0;
+  const week = $('calendar_view').value === 'week';
+  if (week && !wasWeek) { prevShow = $('show_calendar').checked; $('show_calendar').checked = false; }
+  if (!week && wasWeek) $('show_calendar').checked = prevShow;     // leaving the strip: restore the previous choice
+  wasWeek = week;
+  $('show_calendar').disabled = week;                              // weekly strip: monthly calendar off + disabled
+  $('agenda_first').disabled = week || !$('show_calendar').checked;
+  $('when_custom').hidden = $('when').value !== 'custom'; $('dur_custom').hidden = $('dur').value !== 'custom';
   $('alert_opts').hidden = !$('alerts_enabled').checked; }
 function tplLabels() {
   const k = $('orientation').value.includes('landscape') ? 'l' : 'p', o = $('agenda_first').options;
@@ -221,7 +228,8 @@ let timer; function refresh() { tplLabels(); syncVis(); clearTimeout(timer); tim
 async function load() {
   const s = await api('GET', '/api/settings');
   $('cals').innerHTML = ''; s.calendars.forEach(addRow);
-  $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('show_calendar').checked = s.show_calendar; $('calendar_view').value = s.calendar_view; $('agenda_first').value = s.agenda_first ? '1' : '0';
+  $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('calendar_view').value = s.calendar_view; wasWeek = s.calendar_view === 'week'; prevShow = true;
+  $('show_calendar').checked = wasWeek ? false : s.show_calendar; $('agenda_first').value = s.agenda_first ? '1' : '0';
   $('event_style').value = s.event_background ? 'background' : 'bar'; $('alerts_enabled').checked = s.alerts.enabled;
   whenSel(s.alerts.minutes_before); $('second_flash').checked = s.alerts.second_flash; durSel(s.alerts.flash_seconds); refresh(); say('');
 }

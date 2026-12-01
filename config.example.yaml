@@ -12,7 +12,7 @@ display:
 layout:
   theme: default             # default | rigonatti ("Rigonatti Theme": big time + calendar name, day separators)
   calendar_view: month       # month | week ("Weekly calendar": one-row current week on top, list below)
-  show_calendar: true        # false: only the event list, using the whole screen
+  show_calendar: true        # false: only the event list, using the whole screen (month view only; the weekly strip ignores it)
   agenda_first: true         # true: event list first (portrait: top, landscape: left); false: calendar first
   event_background: false    # true: event rows filled with their calendar's color
 
