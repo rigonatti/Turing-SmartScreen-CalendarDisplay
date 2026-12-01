@@ -9,7 +9,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 *(Images are renders with fake data.)* Português: [README.pt-BR.md](README.pt-BR.md)
 
 ## Features
-- 4 orientations; list/calendar position swappable; optional event rows colored by calendar.
+- 4 orientations; list/calendar position swappable; **event style**: a side color bar or a colored background per calendar (see [Event style](#event-style)).
 - Multiple calendars/accounts merged and de-duplicated; recurring events, time zones, all-day events.
 - Rules to hide events (e.g. title "Busy" or a description like "Block time").
 - Full-screen flash N minutes before (or at the start of) each event, with calendar name, title and time.
@@ -87,7 +87,7 @@ journalctl -u gcal -f
 To go back to your previous screen program: `sudo systemctl disable --now gcal && sudo systemctl start <your-service>`.
 
 ## Settings web page
-Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, template (list/calendar position), screen language, colored event rows and the flash alert (when, duration). A preview updates as you change options.
+Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, whether to show the monthly calendar, template (list/calendar position), event style, screen language and the flash alert (on/off, when, duration). A preview updates as you change options.
 
 - Choices are saved to `settings.json` next to `config.yaml` (git-ignored, mode 600) and **override** the same keys in `config.yaml`. The `gcal` service reloads it automatically.
 - Saved calendar URLs are never sent back to the browser (secret tokens are masked). Leave a URL field empty to keep the current one.

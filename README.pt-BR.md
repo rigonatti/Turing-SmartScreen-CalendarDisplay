@@ -9,7 +9,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 *(Imagens geradas com dados fictícios; a tela segue o idioma configurado, aqui em português.)* English: [README.md](README.md)
 
 ## Recursos
-- 4 orientações; posição da lista e do calendário trocável; compromissos com fundo na cor do calendário (opcional).
+- 4 orientações; posição da lista e do calendário trocável; **estilo dos compromissos**: barra colorida na lateral ou fundo colorido por calendário (veja [Estilo dos compromissos](#estilo-dos-compromissos)).
 - Vários calendários/contas mesclados e sem duplicatas; eventos recorrentes, fusos horários e eventos de dia inteiro.
 - Regras para ocultar eventos (ex.: título "Busy" ou descrição "Bloquear Horário").
 - Flash em tela cheia N minutos antes (ou na hora) de cada evento, com calendário, título e horário.
@@ -86,7 +86,7 @@ journalctl -u gcal -f
 Para voltar ao programa anterior: `sudo systemctl disable --now gcal && sudo systemctl start <seu-serviço>`.
 
 ## Página de configuração
-Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, template (posição da lista e do calendário), idioma da tela, fundo colorido e o flash (quando e por quanto tempo). A pré-visualização muda conforme você ajusta.
+Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, se mostra o calendário mensal, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e o flash (liga/desliga, quando e por quanto tempo). A pré-visualização muda conforme você ajusta.
 
 - As escolhas vão para `settings.json` ao lado do `config.yaml` (fora do git, permissão 600) e **sobrepõem** as mesmas chaves do `config.yaml`. O serviço `gcal` recarrega sozinho.
 - As URLs salvas nunca voltam ao navegador (o token secreto aparece mascarado). Campo de URL vazio mantém a atual.
