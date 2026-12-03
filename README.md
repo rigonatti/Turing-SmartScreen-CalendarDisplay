@@ -6,7 +6,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 |---|---|---|
 | ![landscape](docs/images/landscape.png) | ![portrait](docs/images/portrait.png) | ![alert](docs/images/alert.png) |
 
-*(Images are renders with fake data.)* Português: [README.pt-BR.md](README.pt-BR.md) · What's new: [CHANGELOG.md](CHANGELOG.md)
+*(Images are renders with fake data; most hide the status bar to show the layouts, see [Status bar](#status-bar).)* Português: [README.pt-BR.md](README.pt-BR.md) · What's new: [CHANGELOG.md](CHANGELOG.md)
 
 ## Features
 - 4 orientations; list/calendar position swappable; **event style**: a side color bar or a colored background per calendar (see [Event style](#event-style)).
@@ -18,7 +18,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 - **Weekly calendar view:** a one-row strip with the current week on top and the event list below (see [Weekly calendar view](#weekly-calendar-view)).
 - **Agenda-only layout:** hide the monthly calendar and use the whole screen for the event list (see [Agenda-only layout](#agenda-only-layout)).
 - **Clock with seconds** that follows the Pi's clock: if the seconds stop, the Pi (or the service) has hung (see [Clock with seconds](#clock-with-seconds)).
-- **Status bar** (optional): the Pi's IP address, the connection in use (Ethernet / Wi-Fi) with its status, and free disk space (see [Status bar](#status-bar)).
+- **Status bar** (on by default, can be hidden): the Pi's IP address, the connection in use (Ethernet / Wi-Fi) with its status, and free disk space (see [Status bar](#status-bar)).
 - **Light and dark appearance** (see [Appearance](#appearance-light--dark)).
 - **Flash alerts:** a first flash N minutes before the event and an optional **second flash** exactly at event time (see [Flash alerts](#flash-alerts)).
 - Two event-list themes: **Default**, and **Rigonatti Theme** (see [Themes](#themes)).
@@ -40,7 +40,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 The clock shows the seconds in a smaller font right next to the minutes (`14:20 37`) and follows the Pi's own clock. Because a full frame takes about 2 s to reach the screen, the clock is **not** redrawn with the whole frame: Gcal sends only a tiny rectangle (about 10-14 KB instead of ~300 KB) once per second, aligned to the whole second. As a bonus it works as a **heartbeat**: **if the seconds stop moving, the Pi, the service or the screen link has hung.** Calendars are downloaded in a background thread, so a slow network never freezes the seconds. The seconds are always on; the rest of the screen is only redrawn when something visible changes.
 
 ## Status bar
-Set `layout.status_bar: true` (or tick **Show the status bar** on the web page) to reserve a thin bar at the top of the screen. It adapts to the available width in every orientation and shows:
+The status bar is **on by default** (since v1.2.0): a thin bar reserved at the top of the screen. Set `layout.status_bar: false` (or untick **Show the status bar** on the web page) to hide it. It adapts to the available width in every orientation and shows:
 
 - a colored **dot** with the connection in use, **Ethernet** or **Wi-Fi** (with signal bars and, when there is room, the network name);
 - the Pi's **IP address**;
@@ -189,7 +189,7 @@ On the settings page a Google account appears as a row whose URL field is disabl
 | `display.lib_path` | `~/turing-smart-screen-python` | where the screen library is cloned |
 | `display.reset_on_start` | `false` | reset the screen at start (+5 s) |
 | `layout.appearance` ⚙ | `dark` | `dark` or `light` ([Appearance](#appearance-light--dark)) |
-| `layout.status_bar` ⚙ | `false` | thin top bar with IP, connection (Ethernet / Wi-Fi) + status and free disk ([Status bar](#status-bar)) |
+| `layout.status_bar` ⚙ | `true` | thin top bar with IP, connection (Ethernet / Wi-Fi) + status and free disk ([Status bar](#status-bar)) |
 | `layout.theme` ⚙ | `default` | event list style: `default` or `rigonatti` ([Themes](#themes)) |
 | `layout.calendar_view` ⚙ | `month` | `month`: monthly grid; `week`: one-row current-week strip with the list below ([Weekly calendar view](#weekly-calendar-view)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar; only for `calendar_view: month` ([Agenda-only layout](#agenda-only-layout)) |

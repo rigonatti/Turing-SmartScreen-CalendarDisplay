@@ -129,4 +129,17 @@ with tempfile.TemporaryDirectory() as d:
     assert out.getpixel((200, 160)) == (246, 247, 250)                                         # light background
     clock_img, (cx, cy) = render_clock(datetime(2026, 12, 2, 9, 41, 7), "landscape", True, True, "month", "light", True)
     assert ImageChops.difference(out.crop((cx, cy, cx + clock_img.width, cy + clock_img.height)), clock_img).getbbox() is None
+# 8) since v1.2.0 the status bar is ON by default: a config without `layout` draws it; `status_bar: false` hides it
+with tempfile.TemporaryDirectory() as d:
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+    base = "display: {orientation: landscape}\ntimezone: America/Sao_Paulo\nweek_start: monday\ncalendars: []\n"
+    def run(extra):
+        (Path(d) / "config.yaml").write_text(base + extra)
+        r = subprocess.run([sys.executable, "-m", "gcal.run", "--config", str(Path(d) / "config.yaml"), "--dry-run", "--once",
+                            "--now", "2026-12-02 09:41:07"], cwd=d, env=env, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr[-400:]
+        return Image.open(Path(d) / "out" / "dry_run.png").convert("RGB")
+    default, hidden = run(""), run("layout: {status_bar: false}\n")
+    assert default.getpixel((2, 2)) == (24, 26, 36)                                           # the bar's background (card color)
+    assert hidden.getpixel((2, 2)) == (14, 15, 20)                                            # plain background: no bar
 print("ok")

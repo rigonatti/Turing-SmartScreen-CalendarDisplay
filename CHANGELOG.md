@@ -2,6 +2,16 @@
 
 All notable changes to Gcal. Dates are YYYY-MM-DD.
 
+## [1.2.0] - 2026-12-03 — "Status bar on by default"
+
+### Changed
+- The **status bar is now on by default** (`layout.status_bar: true`): IP address, connection (Ethernet / Wi-Fi) with its
+  status, and free disk space. Set `layout.status_bar: false` (or untick it on the settings page) to hide it.
+
+### Upgrading from 1.1.x
+- If your `config.yaml` / `settings.json` never set `layout.status_bar`, the bar appears after the update and the content
+  is laid out in 16 px less height. Nothing else changes.
+
 ## [1.1.0] - 2026-12-02 — "Heartbeat, status bar, light mode and Google Calendar API"
 
 ### Added

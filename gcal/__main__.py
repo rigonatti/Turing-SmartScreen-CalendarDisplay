@@ -22,7 +22,7 @@ events = fetch_events(cfg, now)
 ori = a.orientation or cfg["display"].get("orientation", "portrait")
 ws = 0 if cfg["week_start"] == "monday" else 6
 lay = cfg.get("layout", {})
-status_bar = bool(lay.get("status_bar"))
+status_bar = bool(lay.get("status_bar", True))
 render(events, now, ori, ws, lay.get("agenda_first", True), lay.get("event_background", False), cfg.get("locale", "en"),
        lay.get("theme", "default"), lay.get("show_calendar", True), lay.get("calendar_view", "month"),
        lay.get("appearance", "dark"), status_bar, collect() if status_bar else None).save(a.out)
