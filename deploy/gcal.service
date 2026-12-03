@@ -11,7 +11,9 @@ Wants=network-online.target
 User=pi
 WorkingDirectory=/home/pi/Turing-SmartScreen-CalendarDisplay
 ExecStart=/home/pi/Turing-SmartScreen-CalendarDisplay/.venv/bin/python -m gcal.run --config config.yaml
-Restart=on-failure
+# always (not on-failure): the screen library exits with status 0 when the serial port goes away
+# (cable moved, hub, screen power cycle), which on-failure would not restart.
+Restart=always
 RestartSec=10
 
 [Install]
