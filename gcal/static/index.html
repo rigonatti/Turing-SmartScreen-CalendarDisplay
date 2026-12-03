@@ -73,6 +73,17 @@
     <select id="agenda_first"><option value="1"></option><option value="0"></option></select>
     <label for="event_style" data-i18n="style">Event style</label>
     <select id="event_style"><option value="bar" data-i18n="style_bar">Side color bar</option><option value="background" data-i18n="style_bg">Colored background</option></select>
+    <h3 style="margin-top:18px" data-i18n="panel_h">Status panel</h3>
+    <label for="panel_mode" data-i18n="panel_mode">Status panel</label>
+    <select id="panel_mode"><option value="off" data-i18n="panel_off">Off</option><option value="strip" data-i18n="panel_strip">Status strip under the calendar</option><option value="rotate" data-i18n="panel_rotate">Alternate with the calendar</option></select>
+    <div id="panel_opts">
+      <label for="panel_page" data-i18n="panel_page">Seconds per status page</label>
+      <input type="number" id="panel_page" min="3" max="120">
+      <label for="panel_cal" data-i18n="panel_cal">Seconds showing the calendar between rounds</label>
+      <input type="number" id="panel_cal" min="5" max="600">
+      <label class="switch" style="margin-top:14px"><input type="checkbox" id="panel_pin"> <span data-i18n="panel_pin">When something fails, keep the failing page on screen</span></label>
+    </div>
+    <p class="hint" data-i18n="panel_hint">Data comes from the status collector (pi-status-collector). If it stops, the screen says "No data" in red.</p>
     <p class="hint" data-i18n="style_hint">Color each event with its calendar's color: a thin bar on the side, or the whole row filled.</p>
   </section>
   <section>
@@ -110,7 +121,7 @@ const $ = id => document.getElementById(id);
 const T = {
   en: {
     google_row:'Google account (OAuth) — authorized with gcal.auth',
-    appearance:'Appearance', app_dark:'Dark', app_light:'Light', status_bar:'Show the status bar',
+    appearance:'Appearance', app_dark:'Dark', app_light:'Light', status_bar:'Show the status bar', panel_h:'Status panel', panel_mode:'Status panel', panel_off:'Off', panel_strip:'Status strip under the calendar', panel_rotate:'Alternate with the calendar', panel_page:'Seconds per status page', panel_cal:'Seconds showing the calendar between rounds', panel_pin:'When something fails, keep the failing page on screen', panel_hint:'Data comes from the status collector (pi-status-collector). If it stops, the screen says "No data" in red.',
     status_hint:"A thin bar at the top with the Pi's IP address, the connection (Ethernet / Wi-Fi) and its status, and free disk space.",
     cal_view:'Calendar view', view_month:'Monthly grid', view_week:'Weekly strip (current week on top, list below)',
     show_cal:'Show the monthly calendar', show_cal_hint:'Turn off to show only the event list, using the whole screen.',
@@ -139,7 +150,7 @@ const T = {
   },
   'pt-BR': {
     google_row:'Conta Google (OAuth) — autorizada com gcal.auth',
-    appearance:'Aparência', app_dark:'Escuro', app_light:'Claro', status_bar:'Mostrar a barra de status',
+    appearance:'Aparência', app_dark:'Escuro', app_light:'Claro', status_bar:'Mostrar a barra de status', panel_h:'Painel de status', panel_mode:'Painel de status', panel_off:'Desligado', panel_strip:'Faixa de status sob o calendário', panel_rotate:'Alternar com o calendário', panel_page:'Segundos por página de status', panel_cal:'Segundos de calendário entre as rodadas', panel_pin:'Quando algo falhar, manter a página com problema na tela', panel_hint:'Os dados vêm do coletor de status (pi-status-collector). Se ele parar, a tela mostra "Sem dados" em vermelho.',
     status_hint:'Uma barra fina no topo com o IP do Pi, a conexão (Ethernet / Wi-Fi) e o status dela, e o espaço livre em disco.',
     cal_view:'Visão do calendário', view_month:'Grade mensal', view_week:'Faixa semanal (semana atual no topo, lista abaixo)',
     show_cal:'Mostrar o calendário', show_cal_hint:'Desligue para mostrar só a lista de compromissos, usando a tela inteira.',
@@ -213,6 +224,7 @@ function durSel(v) { const std = ['3','5']; $('dur').value = std.includes(String
 let prevShow = true, wasWeek = false;
 function whenMinutes() { return $('when').value === 'custom' ? Number($('when_custom').value || 0) : Number($('when').value); }
 function syncVis() {
+  $('panel_opts').hidden = $('panel_mode').value !== 'rotate';        // times only matter when pages alternate with the calendar
   const atTime = whenMinutes() === 0;                              // first flash "at event time" -> second flash off
   if (atTime) $('second_flash').checked = false;
   $('second_flash').disabled = atTime;
@@ -234,14 +246,14 @@ function tplLabels() {
 let timer; function refresh() { tplLabels(); syncVis(); clearTimeout(timer); timer = setTimeout(() => {
   const o = $('orientation').value, img = $('pimg');
   img.className = o.includes('landscape') ? 'landscape' : 'portrait';
-  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&show_calendar=${$('show_calendar').checked ? 1 : 0}&calendar_view=${$('calendar_view').value}&appearance=${$('appearance').value}&status_bar=${$('status_bar').checked ? 1 : 0}&agenda_first=${$('agenda_first').value}&event_background=${$('event_style').value === 'background' ? 1 : 0}&t=${Date.now()}`; }, 150); }
+  img.src = `/preview.png?orientation=${o}&locale=${$('locale').value}&theme=${$('theme').value}&show_calendar=${$('show_calendar').checked ? 1 : 0}&calendar_view=${$('calendar_view').value}&appearance=${$('appearance').value}&status_bar=${$('status_bar').checked ? 1 : 0}&agenda_first=${$('agenda_first').value}&event_background=${$('event_style').value === 'background' ? 1 : 0}&panel=${$('panel_mode').value}&t=${Date.now()}`; }, 150); }
 
 async function load() {
   const s = await api('GET', '/api/settings');
   $('cals').innerHTML = ''; s.calendars.forEach(addRow);
   $('orientation').value = s.orientation; $('locale').value = s.locale; $('theme').value = s.theme; $('appearance').value = s.appearance; $('status_bar').checked = s.status_bar; $('calendar_view').value = s.calendar_view; wasWeek = s.calendar_view === 'week'; prevShow = true;
   $('show_calendar').checked = wasWeek ? false : s.show_calendar; $('agenda_first').value = s.agenda_first ? '1' : '0';
-  $('event_style').value = s.event_background ? 'background' : 'bar'; $('alerts_enabled').checked = s.alerts.enabled;
+  $('event_style').value = s.event_background ? 'background' : 'bar'; $('panel_mode').value = s.status_panel.mode; $('panel_page').value = s.status_panel.page_seconds; $('panel_cal').value = s.status_panel.calendar_seconds; $('panel_pin').checked = s.status_panel.pin_on_problem; $('alerts_enabled').checked = s.alerts.enabled;
   whenSel(s.alerts.minutes_before); $('second_flash').checked = s.alerts.second_flash; durSel(s.alerts.flash_seconds); refresh(); say('');
 }
 function collect() {
@@ -251,6 +263,7 @@ function collect() {
       return {id: d.dataset.id || null, color: i[0].value, name: i[1].value, url: i[2].value.trim()}; }),
     orientation: $('orientation').value, locale: $('locale').value, theme: $('theme').value, show_calendar: $('show_calendar').checked, calendar_view: $('calendar_view').value, appearance: $('appearance').value, status_bar: $('status_bar').checked, agenda_first: $('agenda_first').value === '1',
     event_background: $('event_style').value === 'background',
+    status_panel: {mode: $('panel_mode').value, page_seconds: Number($('panel_page').value), calendar_seconds: Number($('panel_cal').value), pin_on_problem: $('panel_pin').checked},
     alerts: {enabled: $('alerts_enabled').checked, minutes_before: num('when', 'when_custom'), second_flash: $('second_flash').checked, flash_seconds: num('dur', 'dur_custom')}
   };
 }
@@ -259,7 +272,7 @@ $('reload').onclick = () => load();
 $('save').onclick = async () => { say(t('saving'));
   try { await api('PUT', '/api/settings', collect()); await load(); say(t('saved'), 'ok'); }
   catch (e) { say(e.message, 'err'); } };
-for (const id of ['orientation','locale','theme','show_calendar','calendar_view','appearance','status_bar','agenda_first','event_style','alerts_enabled','when','dur','second_flash']) $(id).onchange = refresh;
+for (const id of ['orientation','locale','theme','show_calendar','calendar_view','appearance','status_bar','agenda_first','event_style','panel_mode','alerts_enabled','when','dur','second_flash']) $(id).onchange = refresh;
 $('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('gcal-lang', lang); applyI18n(); };
 applyI18n();
 load().catch(e => say(e.message, 'err'));

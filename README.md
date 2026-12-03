@@ -53,6 +53,14 @@ The status bar is **on by default** (since v1.2.0): a thin bar (22 px high, 12 p
 
 The content below the bar is laid out in the remaining height, so everything still fits. Details are read on the Pi itself (`/proc/net`, `/sys/class/net`, and `iwgetid` or `nmcli` for the Wi-Fi name when installed) and refreshed in the background every 15 s. The internet check is a short TCP connection to `1.1.1.1` / `8.8.8.8`. No root is needed. On a computer that isn't a Pi (for example your Mac while developing) fewer fields may be available.
 
+## Status panel
+Optional (`status_panel.mode`, or **Status panel** on the settings page), off by default. It reads a `status.json` written by a separate collector ([pi-status-collector](https://github.com/rigonatti/pi-status-collector): the Pi's temperature/CPU/memory/disk plus VPS, services and backups from an Uptime Kuma status page) and shows it in one of two ways:
+
+- `strip`: a thin strip at the bottom of the calendar screen with one colored dot per section (Pi, VPS, Backup, Services; green/amber/red). The calendar loses 20 px of height.
+- `rotate`: status pages (Pi, VPS, Backup, Services) alternate with the calendar: the calendar for `calendar_seconds` (default 40), then each page for `page_seconds` (default 10). With `pin_on_problem` (default on), while something is **red** only the failing pages stay on screen until it is fixed. Event flash alerts always take priority.
+
+If `status.json` is missing or older than 3 minutes, the screen says **No data** in red, so a stuck collector never looks green. The file path is `status_panel.file` in `config.yaml` (default `/DATA/AppData/pi-status-collector/data/status.json`); the mode and times are saved by the settings page.
+
 ## Appearance (light / dark)
 `layout.appearance` (or **Appearance** on the web page) selects `dark` (default) or `light`. It recolors the whole screen — background, text, separators, calendar, status bar and the alert screens — while keeping the same layout.
 

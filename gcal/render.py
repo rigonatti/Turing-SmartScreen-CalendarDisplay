@@ -404,19 +404,22 @@ def render(events: list[Event], now: datetime, orientation: str = "portrait", we
            agenda_first: bool = True, event_background: bool = False, locale: str = "en",
            theme: str = "default", show_calendar: bool = True, calendar_view: str = "month",
            appearance: str = "dark", status_bar: bool = False, status=None,
-           with_clock: bool = True) -> Image.Image:
+           with_clock: bool = True, strip: bool = False, panel_status: dict | None = None) -> Image.Image:
     """agenda_first: portrait -> list on top, month below; landscape -> list on the left, month on the right.
     False swaps them (month first). show_calendar=False draws only the header and the event list (full screen).
     calendar_view="week" replaces the month grid with a one-row week strip at the top, the event list below; it takes
     precedence over show_calendar (which only matters for the month view).
     status_bar=True reserves a thin bar at the top for `status` (a gcal.system.NetStatus) and shrinks the content.
-    with_clock=False leaves the clock area empty: the run loop updates it every second as a small region instead."""
+    with_clock=False leaves the clock area empty: the run loop updates it every second as a small region instead.
+    strip=True reserves a thin strip at the bottom with `panel_status` (see gcal.panel): one colored dot per section."""
     layout = LAYOUT_OF[orientation]
     S, P = _S(locale), _P(appearance)
     agenda = AGENDAS.get(theme, _agenda)
     W, FH = SIZES[layout]
     top = BAR_H if status_bar else 0
-    H = FH - top                                            # content height
+    from .panel import STRIP_H, draw_strip                  # local import: panel imports this module
+    bottom = STRIP_H if strip else 0
+    H = FH - top - bottom                                   # content height
     content = Image.new("RGB", (W, H), P.bg)
     d = ImageDraw.Draw(content)
     ag = lambda box, n: agenda(d, box, now, events, n, S, P, event_background)
@@ -451,11 +454,14 @@ def render(events: list[Event], now: datetime, orientation: str = "portrait", we
         _month(d, (m_box[0], 54, m_box[2], H), now, events, week_start, S, P)
         d.line((240, 12, 240, H - 12), fill=P.line, width=1)
         ag(a_box, 5)
-    if not status_bar:
+    if not status_bar and not strip:
         return content
     img = Image.new("RGB", (W, FH), P.bg)
     img.paste(content, (0, top))
-    _status_bar(ImageDraw.Draw(img), W, status, S, P)
+    if status_bar:
+        _status_bar(ImageDraw.Draw(img), W, status, S, P)
+    if strip:
+        draw_strip(ImageDraw.Draw(img), W, FH - STRIP_H, panel_status, locale, P)
     return img
 
 

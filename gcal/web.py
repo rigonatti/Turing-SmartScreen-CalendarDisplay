@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .panel import MODES as PANEL_MODES, DEFAULTS as PANEL_DEFAULTS, load_status, panel_config
 from .render import APPEARANCES, CALENDAR_VIEWS, LAYOUT_OF, LOCALES, THEMES, render
 from . import google
 from .sources import _cache_file, _fetch_ics, _ignored, _load, load_config, parse_ics, settings_path
@@ -42,6 +43,8 @@ MSG = {  # API error messages: the language comes from the X-Lang header (defaul
     "second_vs_now": ("the second flash can't be used when the first flash is \"at event time\"", "o segundo flash não pode ser usado quando o primeiro é \"na hora do evento\""),
     "bad_appearance": ("invalid appearance", "aparência inválida"),
     "bad_mode": ("invalid display mode", "modo de visualização inválido"),
+    "bad_panel": ("invalid status panel mode", "modo do painel de status inválido"),
+    "bad_panel_secs": ("status panel times: page 3 to 120 s, calendar 5 to 600 s", "tempos do painel de status: página 3 a 120 s, calendário 5 a 600 s"),
     "bad_times": ("invalid flash times", "tempos do flash inválidos"),
     "bad_minutes": ("flash lead time: 0 to 1440 minutes", "antecedência do flash: 0 a 1440 minutos"),
     "bad_seconds": ("flash duration: 1 to 120 seconds", "duração do flash: 1 a 120 segundos"),
@@ -101,6 +104,7 @@ class Store:
             "status_bar": bool(cfg.get("layout", {}).get("status_bar", True)),
             "agenda_first": cfg.get("layout", {}).get("agenda_first", True),
             "event_background": cfg.get("layout", {}).get("event_background", False),
+            "status_panel": {k: panel_config(cfg)[k] for k in ("mode", "page_seconds", "calendar_seconds", "pin_on_problem")},
             "alerts": {"enabled": a.get("enabled", True), "minutes_before": int(mins),
                        "second_flash": bool(a.get("second_flash", False)) and int(mins) != 0,
                        "flash_seconds": a.get("flash_seconds", 3)},
@@ -160,6 +164,16 @@ class Store:
         second = bool(al.get("second_flash", False))
         if second and mins == 0:
             raise ValidationError("second_vs_now")
+        sp = p.get("status_panel") or {}
+        mode = sp.get("mode", PANEL_DEFAULTS["mode"])
+        if mode not in PANEL_MODES:
+            raise ValidationError("bad_panel")
+        try:
+            page_s, cal_s = int(sp.get("page_seconds", PANEL_DEFAULTS["page_seconds"])), int(sp.get("calendar_seconds", PANEL_DEFAULTS["calendar_seconds"]))
+        except (TypeError, ValueError):
+            raise ValidationError("bad_panel_secs") from None
+        if not (3 <= page_s <= 120 and 5 <= cal_s <= 600):
+            raise ValidationError("bad_panel_secs")
         out = {
             "calendars": cals,
             "display": {"orientation": o},
@@ -170,6 +184,8 @@ class Store:
                        "event_background": bool(p.get("event_background", False))},
             "alerts": {"enabled": bool(al.get("enabled", True)), "minutes_before": mins, "second_flash": second,
                        "flash_seconds": int(flash) if flash == int(flash) else flash},
+            "status_panel": {"mode": mode, "page_seconds": page_s, "calendar_seconds": cal_s,
+                             "pin_on_problem": bool(sp.get("pin_on_problem", True))},
         }
         sp = settings_path(self.config_path)
         fd, tmp = tempfile.mkstemp(dir=sp.parent, prefix=".settings-")
@@ -220,6 +236,18 @@ class Store:
         flag = lambda k, d: q[k][0] == "1" if k in q else d
         pick = lambda k, allowed: q[k][0] if k in q and q[k][0] in allowed else v[k]
         status_bar = flag("status_bar", v["status_bar"])
+        mode = q["panel"][0] if q.get("panel", [""])[0] in PANEL_MODES else v["status_panel"]["mode"]
+        if mode in ("strip", "rotate"):
+            pcfg = panel_config(cfg)
+            pstatus = load_status(pcfg["file"])
+        if mode == "rotate":                                  # preview of the status pages: the first page
+            from .panel import page_keys, render_page
+            keys = page_keys(pstatus)
+            img = render_page(keys[0], pstatus, o, q.get("locale", [v["locale"]])[0] if q.get("locale", [v["locale"]])[0] in LOCALES else v["locale"],
+                              pick("appearance", APPEARANCES), 0, len(keys))
+            buf = io.BytesIO()
+            img.save(buf, "PNG")
+            return buf.getvalue()
         img = render(sorted(events, key=lambda e: e.start), datetime.now(), o,
                      0 if cfg["week_start"] == "monday" else 6,
                      flag("agenda_first", v["agenda_first"]), flag("event_background", v["event_background"]),
@@ -227,7 +255,8 @@ class Store:
                      q.get("theme", [v["theme"]])[0] if q.get("theme", [v["theme"]])[0] in THEMES else v["theme"],
                      flag("show_calendar", v["show_calendar"]),
                      q.get("calendar_view", [v["calendar_view"]])[0] if q.get("calendar_view", [v["calendar_view"]])[0] in CALENDAR_VIEWS else v["calendar_view"],
-                     pick("appearance", APPEARANCES), status_bar, collect(check_internet=False) if status_bar else None)
+                     pick("appearance", APPEARANCES), status_bar, collect(check_internet=False) if status_bar else None,
+                     strip=(mode == "strip"), panel_status=pstatus if mode == "strip" else None)
         buf = io.BytesIO()
         img.save(buf, "PNG")
         return buf.getvalue()

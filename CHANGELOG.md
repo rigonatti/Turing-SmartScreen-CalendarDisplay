@@ -2,6 +2,14 @@
 
 All notable changes to Gcal. Dates are YYYY-MM-DD.
 
+## [Unreleased]
+
+### Added
+- **Status panel** (`status_panel`, off by default; configurable on the settings page): reads `status.json` from
+  [pi-status-collector](https://github.com/rigonatti/pi-status-collector) and shows it as a **strip** under the calendar
+  (one dot per section) or as **pages that alternate with the calendar** (Pi, VPS, Backup, Services), pinning the failing
+  page while something is red. Stale data (more than 3 minutes) shows "No data" in red. See the README, "Status panel".
+
 ## [1.2.1] - 2026-12-03 — "Taller status bar"
 
 ### Changed
