@@ -62,7 +62,7 @@ assert cfg["display"]["orientation"] == "reverse_landscape" and cfg["display"]["
 assert cfg["locale"] == "pt-BR" and v["locale"] == "en"                      # default: English
 assert v["theme"] == "default" and v["show_calendar"] is True
 assert v["calendar_view"] == "month"
-assert v["appearance"] == "dark" and v["status_bar"] is False                  # defaults: dark, bar off
+assert v["appearance"] == "dark" and v["status_bar"] is True                   # defaults: dark, status bar ON (since v1.2.0)
 assert cfg["layout"] == {"theme": "rigonatti", "appearance": "light", "status_bar": True, "show_calendar": False,
                          "calendar_view": "week", "agenda_first": False, "event_background": True}
 assert cfg["alerts"] == {"enabled": True, "minutes_before": 5, "second_flash": True, "flash_seconds": 5}

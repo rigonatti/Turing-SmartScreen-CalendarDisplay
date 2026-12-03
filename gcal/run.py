@@ -123,9 +123,9 @@ def main() -> None:
             elif not events:
                 events = fetch_events(cfg, now)
             ev_version = feed.version if feed else 0
-            if lay.get("status_bar") and monitor is None:
+            if lay.get("status_bar", True) and monitor is None:
                 monitor = StatusMonitor()
-            elif not lay.get("status_bar") and monitor is not None:
+            elif not lay.get("status_bar", True) and monitor is not None:
                 monitor.stop()
                 monitor = None
             hit = pick_alert(events, now, alerts, alert_state)
@@ -150,7 +150,7 @@ def main() -> None:
                                  lay.get("agenda_first", True), lay.get("event_background", False), locale,
                                  lay.get("theme", "default"), lay.get("show_calendar", True),
                                  lay.get("calendar_view", "month"), lay.get("appearance", "dark"),
-                                 bool(lay.get("status_bar")), status, with_clock=False)
+                                 bool(lay.get("status_bar", True)), status, with_clock=False)
                     key = img.tobytes()           # only resend the full frame when the picture really changed
                     if key != last_key:
                         disp.show(img)            # ~2 s over the serial link
@@ -160,7 +160,7 @@ def main() -> None:
                     last_clock = now.replace(microsecond=0)
                     c_img, (cx, cy) = render_clock(now, orientation, lay.get("agenda_first", True),
                                                    lay.get("show_calendar", True), lay.get("calendar_view", "month"),
-                                                   lay.get("appearance", "dark"), bool(lay.get("status_bar")))
+                                                   lay.get("appearance", "dark"), bool(lay.get("status_bar", True)))
                     disp.show_region(c_img, cx, cy)
             if a.once:
                 break

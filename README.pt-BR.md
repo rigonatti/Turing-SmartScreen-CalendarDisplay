@@ -6,7 +6,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 |---|---|---|
 | ![paisagem](docs/images/landscape-pt-BR.png) | ![retrato](docs/images/portrait.png) | ![aviso](docs/images/alert.png) |
 
-*(Imagens geradas com dados fictícios; a tela segue o idioma configurado, aqui em português.)* English: [README.md](README.md) · Novidades: [CHANGELOG.md](CHANGELOG.md) (em inglês)
+*(Imagens geradas com dados fictícios, a maioria sem a barra de status para mostrar os layouts, veja [Barra de status](#barra-de-status); a tela segue o idioma configurado, aqui em português.)* English: [README.md](README.md) · Novidades: [CHANGELOG.md](CHANGELOG.md) (em inglês)
 
 ## Recursos
 - 4 orientações; posição da lista e do calendário trocável; **estilo dos compromissos**: barra colorida na lateral ou fundo colorido por calendário (veja [Estilo dos compromissos](#estilo-dos-compromissos)).
@@ -18,7 +18,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 - **Visão semanal:** uma faixa de uma linha com a semana atual no topo e a lista de compromissos abaixo (veja [Visão semanal](#visão-semanal)).
 - **Layout só com a lista:** esconda o calendário mensal e use a tela inteira para os compromissos (veja [Layout só com a lista](#layout-só-com-a-lista)).
 - **Relógio com segundos** que acompanha o relógio do Pi: se os segundos pararem, o Pi (ou o serviço) travou (veja [Relógio com segundos](#relógio-com-segundos)).
-- **Barra de status** (opcional): IP do Pi, a conexão em uso (Ethernet / Wi-Fi) com o status dela e o espaço livre em disco (veja [Barra de status](#barra-de-status)).
+- **Barra de status** (ligada por padrão, dá para esconder): IP do Pi, a conexão em uso (Ethernet / Wi-Fi) com o status dela e o espaço livre em disco (veja [Barra de status](#barra-de-status)).
 - **Aparência clara e escura** (veja [Aparência](#aparência-clara--escura)).
 - **Alertas em flash:** um primeiro flash N minutos antes do evento e um **segundo flash** opcional exatamente na hora do evento (veja [Alertas em flash](#alertas-em-flash)).
 - Dois temas para a lista: **Default** e **Rigonatti Theme** (veja [Temas](#temas)).
@@ -40,7 +40,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 O relógio mostra os segundos em fonte menor ao lado dos minutos (`14:20 37`) e acompanha o relógio do próprio Pi. Como um quadro completo leva cerca de 2 s para chegar à tela, o relógio **não** é redesenhado com o quadro inteiro: o Gcal envia só um retângulo minúsculo (uns 10-14 KB em vez de ~300 KB) uma vez por segundo, alinhado ao segundo cheio. De bônus ele funciona como um **batimento cardíaco**: **se os segundos pararem de andar, o Pi, o serviço ou a ligação com a tela travou.** Os calendários são baixados numa thread de fundo, então uma rede lenta nunca congela os segundos. Os segundos ficam sempre ligados; o resto da tela só é redesenhado quando algo visível muda.
 
 ## Barra de status
-Defina `layout.status_bar: true` (ou marque **Mostrar a barra de status** na página web) para reservar uma barra fina no topo da tela. Ela se adapta à largura disponível em cada orientação e mostra:
+A barra de status vem **ligada por padrão** (desde a v1.2.0): uma barra fina reservada no topo da tela. Defina `layout.status_bar: false` (ou desmarque **Mostrar a barra de status** na página web) para escondê-la. Ela se adapta à largura disponível em cada orientação e mostra:
 
 - um **ponto** colorido com a conexão em uso, **Ethernet** ou **Wi-Fi** (com barras de sinal e, quando houver espaço, o nome da rede);
 - o **endereço IP** do Pi;
@@ -188,7 +188,7 @@ Na página de configuração uma conta Google aparece como uma linha com o campo
 | `display.lib_path` | `~/turing-smart-screen-python` | onde a biblioteca da tela está clonada |
 | `display.reset_on_start` | `false` | reinicia a tela ao iniciar (+5 s) |
 | `layout.appearance` ⚙ | `dark` | `dark` (escuro) ou `light` (claro) ([Aparência](#aparência-clara--escura)) |
-| `layout.status_bar` ⚙ | `false` | barra fina no topo com IP, conexão (Ethernet / Wi-Fi) + status e disco livre ([Barra de status](#barra-de-status)) |
+| `layout.status_bar` ⚙ | `true` | barra fina no topo com IP, conexão (Ethernet / Wi-Fi) + status e disco livre ([Barra de status](#barra-de-status)) |
 | `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
 | `layout.calendar_view` ⚙ | `month` | `month`: grade mensal; `week`: faixa da semana atual com a lista abaixo ([Visão semanal](#visão-semanal)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal; só para `calendar_view: month` ([Layout só com a lista](#layout-só-com-a-lista)) |
