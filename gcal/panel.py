@@ -142,13 +142,13 @@ def page_rows(key: str, status: dict | None, S: dict) -> tuple[list[tuple[str, s
             return [(S["state"], nv, "none")], "none"
         if not s["down"]:
             return [(S["services"], S["all_up"].format(n=s["total"]), "ok")], "ok"
-        return [(S["down"], n, "bad") for n in s["down"][:6]], "bad"
+        return [(S["down"], n, "bad") for n in s["down"][:9]], "bad"
     if key == "ci":
         c = status.get("ci") or {}
         if "runs" in c:            # collector contract: {"level", "runs": [{"repo", "result"}]}
             shown = {"success": (S["ok"], "ok"), "failure": (S["failed"], "bad"), "running": (S["running"], "ok"),
                      "cancelled": (S["cancelled"], "warn")}
-            return [(r["repo"], *shown.get(r["result"], (nv, "none"))) for r in c["runs"][:6]], \
+            return [(r["repo"], *shown.get(r["result"], (nv, "none"))) for r in c["runs"][:9]], \
                 c.get("level", "ok")
         res = c.get("last_run", "")  # legacy single-repo shape
         return [(c.get("repo", S["ci"]), res or nv, "ok" if res == "success" else "bad" if res else "none")], \
@@ -168,24 +168,24 @@ def render_page(key: str, status: dict | None, orientation: str = "landscape", l
     col = _color(P, level)
     d.rectangle((0, 0, W, 6), fill=col)
     title = S["no_data"] if key == "no_data" else S.get(key, key)
-    d.text((16, 34), title, font=_font(True, 26), fill=P.fg, anchor="lm")
-    d.ellipse((W - 34, 24, W - 16, 42), fill=col)
-    d.line((16, 58, W - 16, 58), fill=P.line)
-    avail = H - 58 - 36
-    rh = min(56, avail // max(1, len(rows)))
+    d.text((16, 28), title, font=_font(True, 22), fill=P.fg, anchor="lm")
+    d.ellipse((W - 32, 21, W - 16, 37), fill=col)
+    d.line((16, 48, W - 16, 48), fill=P.line)
+    avail = H - 48 - 30
+    rh = min(36, avail // max(1, len(rows)))
     for i, (label, value, lv) in enumerate(rows):
-        y = 58 + i * rh + rh // 2
-        d.text((18, y), label, font=_font(False, 16), fill=P.dim, anchor="lm")
-        big = _font(True, 28 if rh >= 44 else 22)
+        y = 48 + i * rh + rh // 2
+        d.text((18, y), label, font=_font(False, 14 if rh >= 30 else 12), fill=P.dim, anchor="lm")
+        big = _font(True, 20 if rh >= 32 else 16 if rh >= 24 else 14)
         vc = _color(P, lv) if lv != "none" else P.fg
-        while d.textlength(value, font=big) > W - 36 - (150 if layout == "landscape" else 110) and len(value) > 3:
+        while d.textlength(value, font=big) > W - 36 - (130 if layout == "landscape" else 100) and len(value) > 3:
             value = value[:-2] + "…" if not value.endswith("…") else value[:-2] + "…"
         d.text((W - 18, y), value, font=big, fill=vc, anchor="rm")
         d.line((16, y + rh // 2, W - 16, y + rh // 2), fill=P.line)
     if total > 1:
         x0 = W / 2 - (total - 1) * 9
         for i in range(total):
-            d.ellipse((x0 + i * 18 - 4, H - 22, x0 + i * 18 + 4, H - 14), fill=P.fg if i == index else P.line)
+            d.ellipse((x0 + i * 18 - 4, H - 18, x0 + i * 18 + 4, H - 10), fill=P.fg if i == index else P.line)
     return img
 
 
