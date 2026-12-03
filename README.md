@@ -164,6 +164,7 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
    calendars:
      - {name: Personal, type: google, calendars: all, color: "#A142F4"}
    ```
+   If you have ever saved from the settings page, the calendar list lives in `settings.json` (it **overrides** `config.yaml`): change the entry there instead.
 5. Authorize once; a browser opens, you sign in and approve **read-only** access:
    ```bash
    .venv/bin/python -m gcal.auth --calendar Personal

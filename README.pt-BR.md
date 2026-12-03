@@ -163,6 +163,7 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
    calendars:
      - {name: Pessoal, type: google, calendars: all, color: "#A142F4"}
    ```
+   Se você já salvou pela página de configuração, a lista de calendários está no `settings.json` (que **sobrepõe** o `config.yaml`): altere a entrada lá.
 5. Autorize uma vez; o navegador abre, você entra e aprova o acesso **somente leitura**:
    ```bash
    .venv/bin/python -m gcal.auth --calendar Pessoal
