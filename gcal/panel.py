@@ -22,12 +22,12 @@ DEFAULTS = {"mode": "off", "file": "/DATA/AppData/pi-status-collector/data/statu
             "page_seconds": 10, "calendar_seconds": 40, "pin_on_problem": True}
 
 STRINGS = {
-    "en": {"pi": "Pi", "vps": "VPS", "backup": "Backup", "services": "Services", "ci": "CI", "no_data": "No data",
+    "en": {"pi": "Pi", "vps": "VPS", "backup": "Backup", "services": "Services", "ci": "CI", "keys": "APIs", "no_data": "No data",
            "no_data_hint": "status collector stopped", "temp": "Temperature", "cpu": "CPU", "ram": "Memory",
            "disk": "Disk", "files": "Files disk", "state": "Status", "online": "Online", "offline": "Offline",
            "latency": "Latency", "ok": "OK", "failed": "Failed", "last_ok": "Last OK", "ago_h": "{n} h ago",
            "all_up": "All {n} services up", "down": "Down", "failing": "Failing", "running": "Running", "cancelled": "Cancelled", "no_value": "—"},
-    "pt-BR": {"pi": "Pi", "vps": "VPS", "backup": "Backup", "services": "Serviços", "ci": "CI", "no_data": "Sem dados",
+    "pt-BR": {"pi": "Pi", "vps": "VPS", "backup": "Backup", "services": "Serviços", "ci": "CI", "keys": "APIs", "no_data": "Sem dados",
               "no_data_hint": "coletor de status parado", "temp": "Temperatura", "cpu": "CPU", "ram": "Memória",
               "disk": "Disco", "files": "Disco Files", "state": "Situação", "online": "No ar", "offline": "Fora do ar",
               "latency": "Latência", "ok": "OK", "failed": "Falhou", "last_ok": "Último OK", "ago_h": "há {n} h",
@@ -65,10 +65,11 @@ def overall(status: dict | None) -> str:
 
 
 def page_keys(status: dict | None) -> list[str]:
-    """Pages to rotate: pi, vps, backup, services (+ ci when the collector reports it). One page when there is no data."""
+    """Pages to rotate: pi, vps, backup, services (+ ci and keys when the collector reports them). One page when there is no data."""
     if status is None:
         return ["no_data"]
-    return ["pi", "vps", "backup", "services"] + (["ci"] if status.get("ci") else [])
+    return ["pi", "vps", "backup", "services"] + (["ci"] if status.get("ci") else []) + \
+        (["keys"] if (status.get("keys") or {}).get("items") else [])
 
 
 class Rotation:
@@ -162,6 +163,8 @@ def render_page(key: str, status: dict | None, orientation: str = "landscape", l
     layout = LAYOUT_OF[orientation]
     W, H = SIZES[layout]
     S, P = STRINGS.get(locale, STRINGS["en"]), _P(appearance)
+    if key == "keys" and status:
+        return _render_keys(status, W, H, S, P, layout, index, total)
     rows, level = page_rows(key, status, S)
     img = Image.new("RGB", (W, H), P.bg)
     d = ImageDraw.Draw(img)
@@ -186,6 +189,41 @@ def render_page(key: str, status: dict | None, orientation: str = "landscape", l
         x0 = W / 2 - (total - 1) * 9
         for i in range(total):
             d.ellipse((x0 + i * 18 - 4, H - 18, x0 + i * 18 + 4, H - 10), fill=P.fg if i == index else P.line)
+    return img
+
+
+def _page_dots(d, W, H, P, index, total):
+    if total > 1:
+        x0 = W / 2 - (total - 1) * 9
+        for i in range(total):
+            d.ellipse((x0 + i * 18 - 4, H - 18, x0 + i * 18 + 4, H - 10), fill=P.fg if i == index else P.line)
+
+
+def _render_keys(status, W, H, S, P, layout, index, total) -> Image.Image:
+    """APIs page: a grid of cells, each a status dot (green/red) plus the API's name."""
+    keys = status.get("keys") or {}
+    items, level = keys.get("items", []), keys.get("level", "ok")
+    img = Image.new("RGB", (W, H), P.bg)
+    d = ImageDraw.Draw(img)
+    col = _color(P, level)
+    d.rectangle((0, 0, W, 6), fill=col)
+    d.text((16, 28), S["keys"], font=_font(True, 22), fill=P.fg, anchor="lm")
+    d.ellipse((W - 32, 21, W - 16, 37), fill=col)
+    d.line((16, 48, W - 16, 48), fill=P.line)
+    cols = 2
+    rows = max(1, -(-len(items) // cols))
+    ch = min(44, (H - 48 - 30) // rows)
+    cw = (W - 32) // cols
+    f = _font(True, 18 if ch >= 36 else 15)
+    for i, it in enumerate(items[:cols * 6]):
+        x, y = 16 + (i % cols) * cw, 48 + (i // cols) * ch + ch // 2
+        c = P.ok if it["up"] else P.bad
+        d.ellipse((x + 6, y - 8, x + 22, y + 8), fill=c)
+        name = it["name"]
+        while d.textlength(name, font=f) > cw - 40 and len(name) > 3:
+            name = name[:-2] + "…"
+        d.text((x + 32, y), name, font=f, fill=P.fg if it["up"] else P.bad, anchor="lm")
+    _page_dots(d, W, H, P, index, total)
     return img
 
 
