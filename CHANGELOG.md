@@ -2,6 +2,14 @@
 
 All notable changes to Gcal. Dates are YYYY-MM-DD.
 
+## [Unreleased]
+
+### Added
+- **Google Calendar source through the API** (`type: google`, OAuth, read-only): real event titles for calendars whose iCal
+  feed only exposes "Busy", and every calendar of an account (`calendars: all`). One-time browser authorization with
+  `python -m gcal.auth`; the Pi only needs the token file. Standard library only. Declined and cancelled events are skipped.
+- Settings page: Google accounts show as rows (rename, color, **Test**); the page keeps them intact when saving.
+
 ## [1.1.0] - 2026-12-02 — "Heartbeat, status bar and light mode"
 
 ### Added

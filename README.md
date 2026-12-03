@@ -11,6 +11,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 ## Features
 - 4 orientations; list/calendar position swappable; **event style**: a side color bar or a colored background per calendar (see [Event style](#event-style)).
 - Multiple calendars/accounts merged and de-duplicated; recurring events, time zones, all-day events.
+- **Google Calendar through the API** (OAuth, read-only) for calendars whose iCal feed only shows "Busy": real titles and several calendars per account (see [Google Calendar with full details](#google-calendar-with-full-details-oauth)).
 - Rules to hide events (e.g. title "Busy" or a description like "Block time").
 - Full-screen flash N minutes before (or at the start of) each event, with calendar name, title and time.
 - Screen language: English (default) or Portuguese (pt-BR).
@@ -148,6 +149,34 @@ Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, c
 - **Fantastical** is a client: use the ICS URL of the underlying Google/iCloud account.
 Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS feeds.
 
+**If a calendar only shows "Busy"** (Google's public iCal address, or no secret address available because the calendar is only shared as free/busy or the Workspace admin disabled it), the feed doesn't contain titles, so no ICS reader can show them. Use the Google API source below.
+
+## Google Calendar with full details (OAuth)
+`type: google` reads the calendar through the official **Google Calendar API** with read-only access: real **titles**, all-day events, and **every calendar** of an account (`calendars: all` = the ones ticked in Google Calendar, or a list of ids). Events you declined and cancelled ones are skipped; the `ignore` rules still apply. Nothing becomes public. It uses only the standard library (no extra packages on the Pi).
+
+**One-time setup** (about 10 minutes, on a computer with a browser, e.g. your Mac):
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/) create a project (any name) and enable the **Google Calendar API** (APIs & Services → Library).
+2. Configure the **OAuth consent screen** (Google Auth Platform → Audience). If the account belongs to a **Google Workspace** organization choose **Internal** (tokens never expire). Otherwise choose **External**, add yourself as a *test user* and then press **Publish app** — in "Testing" mode Google expires the token after 7 days. The "unverified app" warning that follows is expected for a personal app: *Advanced → Go to … (unsafe)*.
+3. Credentials → **Create credentials → OAuth client ID → Application type: Desktop app**, then **Download JSON** and save it as `google-client.json` in the project folder (it is git-ignored).
+4. In `config.yaml` replace the ICS entry of that calendar with a Google one (see [config.example.yaml](config.example.yaml)):
+   ```yaml
+   calendars:
+     - {name: Personal, type: google, calendars: all, color: "#A142F4"}
+   ```
+5. Authorize once; a browser opens, you sign in and approve **read-only** access:
+   ```bash
+   .venv/bin/python -m gcal.auth --calendar Personal
+   ```
+   It writes `google-token-personal.json` (mode 600, git-ignored).
+6. Copy the token (and your `config.yaml`) to the Pi, next to its `config.yaml`:
+   ```bash
+   scp google-token-personal.json pi@<pi>:~/Turing-SmartScreen-CalendarDisplay/
+   ```
+   `gcal` picks it up at the next download (at most `refresh.events_minutes` later) — or run `sudo systemctl restart gcal`.
+
+On the settings page a Google account appears as a row whose URL field is disabled ("Google account (OAuth)"); you can still rename it, change its color and press **Test** (it makes a real API call and shows how many events came back). To add or re-authorize an account use `gcal.auth`. To revoke access: [myaccount.google.com/permissions](https://myaccount.google.com/permissions) and delete the token file. `google-client.json` and the token only allow **reading** your calendars; keep them private like any credential.
+
 ## Configuration reference
 `config.yaml` (see [config.example.yaml](config.example.yaml)); keys marked ⚙ can also be changed on the web page.
 
@@ -177,8 +206,11 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `alerts.only_calendars` | `[]` | restrict alerts to these calendar names |
 | `ignore.description_contains` / `title_contains` / `title_equals` | `[]` | hide matching events (case/accent-insensitive); also valid inside a calendar entry |
 | `calendars[].name` ⚙ | – | unique name (shown on the alert) |
-| `calendars[].type` | `ics` | only `ics` for now |
-| `calendars[].url` ⚙ | – | `https://` or `webcal://` ICS URL |
+| `calendars[].type` | `ics` | `ics` (iCal URL) or `google` (Google Calendar API, OAuth — see [above](#google-calendar-with-full-details-oauth)) |
+| `calendars[].url` ⚙ | – | `https://` or `webcal://` ICS URL (only for `ics`) |
+| `calendars[].calendars` | `primary` | only for `google`: `primary`, `all` (calendars ticked in Google Calendar) or a list of calendar ids |
+| `calendars[].token_file` | `google-token-<name>.json` | only for `google`: token written by `gcal.auth`, relative to the config file |
+| `google.client_file` | `google-client.json` | OAuth client JSON from Google Cloud, used by `gcal.auth` |
 | `calendars[].color` ⚙ | `#4285F4` | `#rrggbb` |
 | `web.host` / `web.port` / `web.password` | `0.0.0.0` / `8080` / empty | settings page |
 
@@ -214,7 +246,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python tests/hw_alert_test.py  # on the Pi, monitor stopped: sends 8 alert frames and times them
 ```
 Adding a theme: write a `_agenda_<name>(draw, box, now, events, n, S, event_bg)` function in `gcal/render.py`, register it in `AGENDAS` and `THEMES`.
-Roadmap ideas: Google OAuth/CalDAV sources, more screen revisions, more languages, 12-hour clock.
+Roadmap ideas: CalDAV source, more screen revisions, more languages, 12-hour clock.
 
 ## License
 Copyright (C) 2026 [Thiago Rigonatti](https://www.rigonatti.com) · [github.com/rigonatti](https://github.com/rigonatti)

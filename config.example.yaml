@@ -37,10 +37,16 @@ ignore:                      # skip events; case/accent-insensitive; also accept
   title_contains: []         # substring match on the title
   title_equals: []           # exact title match, e.g. ["Busy"]
 
+google:
+  client_file: google-client.json   # OAuth client downloaded from Google Cloud (only for type: google)
 calendars:                   # any number of calendars/accounts
   # Google Calendar: Settings > your calendar > Integrate calendar > "Secret address in iCal format"
   - {name: Work,     type: ics, url: "PASTE_SECRET_ICAL_URL", color: "#4285F4"}
   - {name: Personal, type: ics, url: "PASTE_SECRET_ICAL_URL", color: "#0F9D58"}
+  # Google Calendar through the API (OAuth): real titles even when the iCal feed only shows "Busy", and several calendars
+  # of one account. One-time setup: `python -m gcal.auth --calendar Personal` (see the README, "Google Calendar with full details").
+  # `calendars:` is "primary" (default), "all" (every calendar ticked in Google Calendar) or a list of calendar ids.
+  # - {name: Personal, type: google, calendars: all, color: "#A142F4"}
   # iCloud: share the calendar publicly and use the webcal:// link
   # - {name: iCloud, type: ics, url: "webcal://p00-caldav.icloud.com/published/2/...", color: "#FF9500"}
 

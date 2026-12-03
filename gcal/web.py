@@ -22,7 +22,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .render import APPEARANCES, CALENDAR_VIEWS, LAYOUT_OF, LOCALES, THEMES, render
-from .sources import _cache_file, _fetch_ics, _load, load_config, parse_ics, settings_path
+from . import google
+from .sources import _cache_file, _fetch_ics, _ignored, _load, load_config, parse_ics, settings_path
 from .system import collect
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -90,7 +91,7 @@ class Store:
         mins = mins[0] if isinstance(mins, list) and mins else mins
         return {
             "calendars": [{"id": cal_id(c), "name": c["name"], "color": c.get("color", "#4285F4"),
-                           "url_masked": mask_url(c.get("url", ""))} for c in cfg["calendars"]],
+                           "type": c.get("type", "ics"), "url_masked": mask_url(c.get("url", ""))} for c in cfg["calendars"]],
             "orientation": cfg["display"].get("orientation", "portrait"),
             "locale": cfg.get("locale", "en"),
             "theme": cfg.get("layout", {}).get("theme", "default"),
@@ -118,6 +119,10 @@ class Store:
             if not COLOR_RE.match(color):
                 raise ValidationError("bad_color", name=name)
             old = existing.get(item.get("id") or "")
+            if old and old.get("type") == "google":        # Google (OAuth) accounts: only name and color are editable here
+                keep = old.get("token_file", f"google-token-{google._slug(old['name'])}.json")   # survives a rename
+                cals.append({**old, "name": name, "color": color, "token_file": keep})
+                continue
             url = str(item.get("url") or "").strip()
             if url:
                 check_url(url)
@@ -177,8 +182,16 @@ class Store:
     # ---- ferramentas ----
     def test_url(self, url: str, cal: str | None) -> dict:
         cfg = load_config(self.config_path)
+        old = {cal_id(c): c for c in cfg["calendars"]}.get(cal or "")
+        if not url and old and old.get("type") == "google":       # a real API call: shows what the account returns
+            now = datetime.now()
+            try:
+                evs = google.fetch(old, now - timedelta(days=1), now + timedelta(days=30), ZoneInfo(cfg["timezone"]),
+                                   cfg.get("ignore") or {}, cfg["_dir"], _ignored)
+            except Exception as exc:
+                return {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:200]}
+            return {"ok": True, "count": len(evs)}
         if not url:
-            old = {cal_id(c): c for c in cfg["calendars"]}.get(cal or "")
             if not old:
                 raise ValidationError("need_url2")
             url = old["url"]

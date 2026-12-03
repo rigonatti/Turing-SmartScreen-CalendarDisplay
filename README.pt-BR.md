@@ -10,6 +10,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 
 ## Recursos
 - 4 orientações; posição da lista e do calendário trocável; **estilo dos compromissos**: barra colorida na lateral ou fundo colorido por calendário (veja [Estilo dos compromissos](#estilo-dos-compromissos)).
+- **Google Agenda pela API** (OAuth, somente leitura) para calendários cujo feed iCal só mostra "Busy": títulos reais e várias agendas por conta (veja [Google Agenda com todos os detalhes](#google-agenda-com-todos-os-detalhes-oauth)).
 - Vários calendários/contas mesclados e sem duplicatas; eventos recorrentes, fusos horários e eventos de dia inteiro.
 - Regras para ocultar eventos (ex.: título "Busy" ou descrição "Bloquear Horário").
 - Flash em tela cheia N minutos antes (ou na hora) de cada evento, com calendário, título e horário.
@@ -147,6 +148,34 @@ Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar
 - **Fantastical** é só um cliente: use a URL ICS da conta Google/iCloud por trás.
 Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 
+**Se um calendário só mostra "Busy"** (o endereço público iCal do Google, ou não há endereço secreto porque o calendário só é compartilhado como disponível/ocupado ou o administrador do Workspace desativou), o feed não contém títulos, então nenhum leitor de ICS consegue mostrá-los. Use a fonte da API do Google abaixo.
+
+## Google Agenda com todos os detalhes (OAuth)
+`type: google` lê o calendário pela **API oficial do Google Agenda** com acesso somente leitura: **títulos** reais, eventos de dia inteiro e **todas as agendas** de uma conta (`calendars: all` = as marcadas no Google Agenda, ou uma lista de ids). Eventos que você recusou e os cancelados são ignorados; as regras de `ignore` continuam valendo. Nada fica público. Usa só a biblioteca padrão (nenhum pacote extra no Pi).
+
+**Configuração única** (uns 10 minutos, num computador com navegador, por exemplo o seu Mac):
+
+1. No [Google Cloud Console](https://console.cloud.google.com/) crie um projeto (qualquer nome) e ative a **Google Calendar API** (APIs e serviços → Biblioteca).
+2. Configure a **tela de consentimento OAuth** (Google Auth Platform → Público). Se a conta pertence a uma organização do **Google Workspace**, escolha **Interno** (o token nunca expira). Caso contrário, escolha **Externo**, adicione você mesmo como *usuário de teste* e depois clique em **Publicar app** — no modo "Teste" o Google expira o token em 7 dias. O aviso de "app não verificado" que aparece é esperado num app pessoal: *Avançado → Acessar … (não seguro)*.
+3. Credenciais → **Criar credenciais → ID do cliente OAuth → Tipo de aplicativo: App para computador**, depois **Baixar JSON** e salve como `google-client.json` na pasta do projeto (fica fora do git).
+4. No `config.yaml`, troque a entrada ICS desse calendário por uma do Google (veja o [config.example.yaml](config.example.yaml)):
+   ```yaml
+   calendars:
+     - {name: Pessoal, type: google, calendars: all, color: "#A142F4"}
+   ```
+5. Autorize uma vez; o navegador abre, você entra e aprova o acesso **somente leitura**:
+   ```bash
+   .venv/bin/python -m gcal.auth --calendar Pessoal
+   ```
+   Isso grava `google-token-pessoal.json` (permissão 600, fora do git).
+6. Copie o token (e o seu `config.yaml`) para o Pi, ao lado do `config.yaml` dele:
+   ```bash
+   scp google-token-pessoal.json pi@<pi>:~/Turing-SmartScreen-CalendarDisplay/
+   ```
+   O `gcal` pega no próximo download (no máximo `refresh.events_minutes` depois) — ou rode `sudo systemctl restart gcal`.
+
+Na página de configuração uma conta Google aparece como uma linha com o campo de URL desativado ("Conta Google (OAuth)"); dá para renomear, mudar a cor e usar **Testar** (faz uma chamada real à API e mostra quantos eventos voltaram). Para adicionar ou reautorizar uma conta use o `gcal.auth`. Para revogar o acesso: [myaccount.google.com/permissions](https://myaccount.google.com/permissions) e apague o arquivo de token. O `google-client.json` e o token só permitem **ler** os seus calendários; mantenha-os privados como qualquer credencial.
+
 ## Referência de configuração
 `config.yaml` (veja [config.example.yaml](config.example.yaml)); chaves com ⚙ também podem ser mudadas na página web.
 
@@ -176,8 +205,11 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `alerts.only_calendars` | `[]` | restringe os avisos a estes nomes de calendário |
 | `ignore.description_contains` / `title_contains` / `title_equals` | `[]` | oculta eventos (ignora maiúsculas e acentos); vale também dentro de um calendário |
 | `calendars[].name` ⚙ | – | nome único (aparece no aviso) |
-| `calendars[].type` | `ics` | só `ics` por enquanto |
-| `calendars[].url` ⚙ | – | URL ICS `https://` ou `webcal://` |
+| `calendars[].type` | `ics` | `ics` (URL iCal) ou `google` (API do Google Agenda, OAuth — veja [acima](#google-agenda-com-todos-os-detalhes-oauth)) |
+| `calendars[].url` ⚙ | – | URL ICS `https://` ou `webcal://` (só para `ics`) |
+| `calendars[].calendars` | `primary` | só para `google`: `primary`, `all` (agendas marcadas no Google Agenda) ou uma lista de ids de agenda |
+| `calendars[].token_file` | `google-token-<nome>.json` | só para `google`: token gravado pelo `gcal.auth`, relativo ao arquivo de configuração |
+| `google.client_file` | `google-client.json` | JSON do cliente OAuth do Google Cloud, usado pelo `gcal.auth` |
 | `calendars[].color` ⚙ | `#4285F4` | `#rrggbb` |
 | `web.host` / `web.port` / `web.password` | `0.0.0.0` / `8080` / vazio | página de configuração |
 
@@ -213,7 +245,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python tests/hw_alert_test.py  # no Pi, monitor parado: envia 8 quadros de aviso e mede o tempo
 ```
 Para criar um tema: escreva uma função `_agenda_<nome>(draw, box, now, events, n, S, event_bg)` em `gcal/render.py` e registre em `AGENDAS` e `THEMES`.
-Ideias futuras: fontes Google OAuth/CalDAV, outras revisões de tela, mais idiomas, relógio de 12 horas.
+Ideias futuras: fonte CalDAV, outras revisões de tela, mais idiomas, relógio de 12 horas.
 
 ## Licença
 Copyright (C) 2026 [Thiago Rigonatti](https://www.rigonatti.com) · [github.com/rigonatti](https://github.com/rigonatti)
