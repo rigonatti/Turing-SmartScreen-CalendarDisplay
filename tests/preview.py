@@ -7,9 +7,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from gcal.render import Event, render
+from gcal.render import APPEARANCES, Event, render
+from gcal.system import NetStatus
 
-now = datetime(2026, 12, 1, 14, 20)
+now = datetime(2026, 12, 1, 14, 20, 37)
 def at(days, h, m=0, dur=60): 
     s = (now + timedelta(days=days)).replace(hour=h, minute=m, second=0)
     return s, s + timedelta(minutes=dur)
@@ -46,3 +47,12 @@ for o in ("portrait", "landscape"):
 for o in ("portrait", "landscape"):
     for bg in (False, True):
         render(events, now, o, 0, True, bg, "en", "rigonatti").save(out / f"preview_rigonatti_{o}_{'bg' if bg else 'barra'}.png")
+
+# light/dark and the status bar
+ST = NetStatus("192.168.68.20", "wifi", "wlan0", True, True, "Home-5G", 3, 112, 238, 47)
+ST_ETH = NetStatus("10.0.0.5", "ethernet", "eth0", True, True, None, None, 112, 238, 47)
+for ap in APPEARANCES:
+    for o in ("portrait", "landscape"):
+        render(events, now, o, 0, True, True, "en", "rigonatti", appearance=ap).save(out / f"preview_appearance_{ap}_{o}.png")
+        render(events, now, o, 0, True, True, "en", "rigonatti", appearance=ap, status_bar=True,
+               status=ST if o == "landscape" else ST_ETH).save(out / f"preview_statusbar_{ap}_{o}.png")

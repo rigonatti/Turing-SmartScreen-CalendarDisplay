@@ -7,14 +7,16 @@ from __future__ import annotations
 import argparse
 import logging
 import signal
+import threading
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from .alerts import alert_settings, pick_alert
 from .display import FileDisplay, RealDisplay
-from .render import render, render_alert
+from .render import render, render_alert, render_clock
 from .sources import fetch_events, load_config, settings_path
+from .system import StatusMonitor
 
 log = logging.getLogger("gcal")
 
@@ -24,13 +26,44 @@ def _stamp(config: str) -> tuple:
     return tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in (Path(config), settings_path(config)))
 
 
+class Feed:
+    """Downloads the calendars in a background thread, so a slow network never stalls the clock on the screen."""
+
+    def __init__(self, cfg: dict, interval: float, clock=datetime.now):
+        self.cfg, self.interval, self.clock = cfg, interval, clock
+        self.events: list = []
+        self.version = 0
+        self._wake, self._stop = threading.Event(), threading.Event()
+        self._thread = threading.Thread(target=self._run, name="gcal-feed", daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self.events = fetch_events(self.cfg, self.clock())
+                self.version += 1
+                log.info("%d events", len(self.events))
+            except Exception as exc:                       # never kill the thread
+                log.error("calendar download failed: %s", exc)
+            self._wake.wait(self.interval)
+            self._wake.clear()
+
+    def refresh(self, cfg: dict, interval: float) -> None:
+        self.cfg, self.interval = cfg, interval
+        self._wake.set()                                   # fetch again right away
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._wake.set()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="config.yaml")
-    ap.add_argument("--dry-run", action="store_true", help="não usa a tela; grava out/dry_run.png")
-    ap.add_argument("--once", action="store_true", help="desenha uma vez e sai")
-    ap.add_argument("--orientation", help="fixa a orientação (ignora display.orientation e a interface web)")
-    ap.add_argument("--now", help="só com --dry-run: simula o relógio, ex. '2026-12-01 16:56'")
+    ap.add_argument("--dry-run", action="store_true", help="don't use the screen; write out/dry_run.png")
+    ap.add_argument("--once", action="store_true", help="draw once and exit")
+    ap.add_argument("--orientation", help="pin the orientation (ignores display.orientation and the settings page)")
+    ap.add_argument("--now", help="--dry-run only: simulate the clock, e.g. '2026-12-01 16:56'")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -55,12 +88,20 @@ def main() -> None:
 
     fake = datetime.fromisoformat(a.now) if a.now and a.dry_run else None
     t0 = time.monotonic()
-    events, last_fetch, last_key, flip, alert_state = [], 0.0, None, 0, {}
+    clock = (lambda: fake + timedelta(seconds=time.monotonic() - t0)) if fake else datetime.now
+    interval = lambda: ref.get("events_minutes", 5) * 60
+    feed = None if a.once else Feed(cfg, interval(), clock)
+    monitor = None
+    events: list = []
+    last_key = last_sig = last_clock = None
+    cfg_version = flip = 0
+    alert_state: dict = {}
+    alert_on = False
     try:
         while not stop:
-            now = fake + timedelta(seconds=time.monotonic() - t0) if fake else datetime.now()
+            now = clock()
             new_stamp = _stamp(a.config)
-            if new_stamp != stamp:                       # config.yaml / settings.json mudou (interface web)
+            if new_stamp != stamp:                       # config.yaml / settings.json changed (settings page)
                 stamp = new_stamp
                 try:
                     cfg = load_config(a.config)
@@ -70,38 +111,70 @@ def main() -> None:
                         if new_o != orientation:
                             orientation = new_o
                             disp.set_orientation(orientation)
-                    last_fetch, last_key = 0.0, None     # refetch calendars and redraw
+                    cfg_version += 1
+                    last_key = last_sig = last_clock = None          # redraw everything
+                    if feed:
+                        feed.refresh(cfg, interval())                # refetch calendars
                     log.info("configuration reloaded")
                 except Exception as exc:
                     log.error("invalid configuration, keeping the previous one: %s", exc)
-            if time.monotonic() - last_fetch >= ref.get("events_minutes", 5) * 60 or not last_fetch:
+            if feed:
+                events = feed.events
+            elif not events:
                 events = fetch_events(cfg, now)
-                last_fetch = time.monotonic()
-                log.info("%d events", len(events))
+            ev_version = feed.version if feed else 0
+            if lay.get("status_bar") and monitor is None:
+                monitor = StatusMonitor()
+            elif not lay.get("status_bar") and monitor is not None:
+                monitor.stop()
+                monitor = None
             hit = pick_alert(events, now, alerts, alert_state)
+            wait = None
             if hit:
                 flip ^= 1                         # toggle on every frame (sending takes ~2 s over the serial link)
-                img = render_alert(hit[0], now, orientation, flip, locale)
-                wait = alerts["blink_interval"]
-                last_key = None                   # always resend while alerting
+                img = render_alert(hit[0], now, orientation, flip, locale, lay.get("appearance", "dark"))
+                t_send = time.monotonic()
+                disp.show(img)
+                alert_on, last_key, last_sig, last_clock = True, None, None, None
+                wait = max(0.0, alerts["blink_interval"] - (time.monotonic() - t_send))   # minimum time per frame
             else:
                 flip = 0
-                img = render(events, now.replace(second=0, microsecond=0), orientation, ws,
-                             lay.get("agenda_first", True), lay.get("event_background", False), locale, lay.get("theme", "default"),
-                             lay.get("show_calendar", True), lay.get("calendar_view", "month"))
-                wait = 1
-            key = img.tobytes()                  # only resend when something changed (the serial link is slow)
-            t_send = time.monotonic()
-            if key != last_key:
-                disp.show(img)
-                last_key = key
-            wait = max(0.0, wait - (time.monotonic() - t_send)) if hit else wait
+                if alert_on:                      # the alert is over: redraw the normal screen
+                    alert_on, last_key, last_sig, last_clock = False, None, None, None
+                status = monitor.get() if monitor else None
+                # re-render only when something that can change the picture changed (minute, calendars, config, status)
+                sig = (now.replace(second=0, microsecond=0), ev_version, cfg_version, status)
+                if sig != last_sig:
+                    last_sig = sig
+                    img = render(events, now.replace(second=0, microsecond=0), orientation, ws,
+                                 lay.get("agenda_first", True), lay.get("event_background", False), locale,
+                                 lay.get("theme", "default"), lay.get("show_calendar", True),
+                                 lay.get("calendar_view", "month"), lay.get("appearance", "dark"),
+                                 bool(lay.get("status_bar")), status, with_clock=False)
+                    key = img.tobytes()           # only resend the full frame when the picture really changed
+                    if key != last_key:
+                        disp.show(img)            # ~2 s over the serial link
+                        last_key, last_clock = key, None
+                # the clock (with seconds) is a tiny region: updated every second, even though a full frame takes ~2 s
+                if last_clock != now.replace(microsecond=0):
+                    last_clock = now.replace(microsecond=0)
+                    c_img, (cx, cy) = render_clock(now, orientation, lay.get("agenda_first", True),
+                                                   lay.get("show_calendar", True), lay.get("calendar_view", "month"),
+                                                   lay.get("appearance", "dark"), bool(lay.get("status_bar")))
+                    disp.show_region(c_img, cx, cy)
             if a.once:
                 break
+            if wait is None:                      # next tick just after the next whole second of the wall clock
+                wait = 1.0 - (now.microsecond / 1e6) + 0.02
+                wait = max(0.05, min(wait, 1.0))
             end = time.monotonic() + wait
             while not stop and time.monotonic() < end:   # short steps so SIGTERM is handled promptly
-                time.sleep(0.1)
+                time.sleep(0.05)
     finally:
+        if feed:
+            feed.stop()
+        if monitor:
+            monitor.stop()
         disp.close()
 
 

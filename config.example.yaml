@@ -10,6 +10,8 @@ display:
   reset_on_start: false      # true = reset the screen at startup (adds ~5 s; try it if the screen stays blank)
 
 layout:
+  appearance: dark           # dark | light
+  status_bar: false          # thin bar at the top: IP, connection (Ethernet/Wi-Fi) + status, free disk
   theme: default             # default | rigonatti ("Rigonatti Theme": big time + calendar name, day separators)
   calendar_view: month       # month | week ("Weekly calendar": one-row current week on top, list below)
   show_calendar: true        # false: only the event list, using the whole screen (month view only; the weekly strip ignores it)

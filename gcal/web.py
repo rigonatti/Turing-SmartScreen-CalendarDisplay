@@ -21,8 +21,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .render import CALENDAR_VIEWS, LAYOUT_OF, LOCALES, THEMES, render
+from .render import APPEARANCES, CALENDAR_VIEWS, LAYOUT_OF, LOCALES, THEMES, render
 from .sources import _cache_file, _fetch_ics, _load, load_config, parse_ics, settings_path
+from .system import collect
 
 STATIC = Path(__file__).resolve().parent / "static"
 ORIENTATIONS = list(LAYOUT_OF)
@@ -38,6 +39,7 @@ MSG = {  # API error messages: the language comes from the X-Lang header (defaul
     "bad_theme": ("invalid event list theme", "tema da lista inválido"),
     "bad_view": ("invalid calendar view", "visão do calendário inválida"),
     "second_vs_now": ("the second flash can't be used when the first flash is \"at event time\"", "o segundo flash não pode ser usado quando o primeiro é \"na hora do evento\""),
+    "bad_appearance": ("invalid appearance", "aparência inválida"),
     "bad_mode": ("invalid display mode", "modo de visualização inválido"),
     "bad_times": ("invalid flash times", "tempos do flash inválidos"),
     "bad_minutes": ("flash lead time: 0 to 1440 minutes", "antecedência do flash: 0 a 1440 minutos"),
@@ -94,6 +96,8 @@ class Store:
             "theme": cfg.get("layout", {}).get("theme", "default"),
             "show_calendar": cfg.get("layout", {}).get("show_calendar", True),
             "calendar_view": cfg.get("layout", {}).get("calendar_view", "month"),
+            "appearance": cfg.get("layout", {}).get("appearance", "dark"),
+            "status_bar": bool(cfg.get("layout", {}).get("status_bar", False)),
             "agenda_first": cfg.get("layout", {}).get("agenda_first", True),
             "event_background": cfg.get("layout", {}).get("event_background", False),
             "alerts": {"enabled": a.get("enabled", True), "minutes_before": int(mins),
@@ -127,6 +131,9 @@ class Store:
         o = p.get("orientation")
         if o not in ORIENTATIONS:
             raise ValidationError("bad_mode")
+        appearance = p.get("appearance", "dark")
+        if appearance not in APPEARANCES:
+            raise ValidationError("bad_appearance")
         view = p.get("calendar_view", "month")
         if view not in CALENDAR_VIEWS:
             raise ValidationError("bad_view")
@@ -152,7 +159,8 @@ class Store:
             "calendars": cals,
             "display": {"orientation": o},
             "locale": loc,
-            "layout": {"theme": theme, "show_calendar": bool(p.get("show_calendar", True)), "calendar_view": view,
+            "layout": {"theme": theme, "appearance": appearance, "status_bar": bool(p.get("status_bar", False)),
+                       "show_calendar": bool(p.get("show_calendar", True)), "calendar_view": view,
                        "agenda_first": bool(p.get("agenda_first", True)),
                        "event_background": bool(p.get("event_background", False))},
             "alerts": {"enabled": bool(al.get("enabled", True)), "minutes_before": mins, "second_flash": second,
@@ -197,13 +205,16 @@ class Store:
         if o not in ORIENTATIONS:
             o = v["orientation"]
         flag = lambda k, d: q[k][0] == "1" if k in q else d
+        pick = lambda k, allowed: q[k][0] if k in q and q[k][0] in allowed else v[k]
+        status_bar = flag("status_bar", v["status_bar"])
         img = render(sorted(events, key=lambda e: e.start), datetime.now(), o,
                      0 if cfg["week_start"] == "monday" else 6,
                      flag("agenda_first", v["agenda_first"]), flag("event_background", v["event_background"]),
                      q.get("locale", [v["locale"]])[0] if q.get("locale", [v["locale"]])[0] in LOCALES else v["locale"],
                      q.get("theme", [v["theme"]])[0] if q.get("theme", [v["theme"]])[0] in THEMES else v["theme"],
                      flag("show_calendar", v["show_calendar"]),
-                     q.get("calendar_view", [v["calendar_view"]])[0] if q.get("calendar_view", [v["calendar_view"]])[0] in CALENDAR_VIEWS else v["calendar_view"])
+                     q.get("calendar_view", [v["calendar_view"]])[0] if q.get("calendar_view", [v["calendar_view"]])[0] in CALENDAR_VIEWS else v["calendar_view"],
+                     pick("appearance", APPEARANCES), status_bar, collect(check_internet=False) if status_bar else None)
         buf = io.BytesIO()
         img.save(buf, "PNG")
         return buf.getvalue()

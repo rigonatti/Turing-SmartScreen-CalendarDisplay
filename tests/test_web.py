@@ -51,7 +51,7 @@ assert call("GET", "/")[0] == 200 and call("GET", "/preview.png?orientation=land
 cid = v["calendars"][0]["id"]
 body = {"calendars": [{"id": cid, "name": "Work", "color": "#00ff00", "url": ""},
                       {"id": None, "name": "Home", "color": "#ff9500", "url": "webcal://x.example/cal.ics"}],
-        "orientation": "reverse_landscape", "locale": "pt-BR", "theme": "rigonatti", "show_calendar": False, "calendar_view": "week", "agenda_first": False, "event_background": True,
+        "orientation": "reverse_landscape", "locale": "pt-BR", "theme": "rigonatti", "show_calendar": False, "calendar_view": "week", "appearance": "light", "status_bar": True, "agenda_first": False, "event_background": True,
         "alerts": {"enabled": True, "minutes_before": 5, "second_flash": True, "flash_seconds": 5}}
 st, raw = call("PUT", "/api/settings", body)
 assert st == 200, raw
@@ -62,7 +62,9 @@ assert cfg["display"]["orientation"] == "reverse_landscape" and cfg["display"]["
 assert cfg["locale"] == "pt-BR" and v["locale"] == "en"                      # default: English
 assert v["theme"] == "default" and v["show_calendar"] is True
 assert v["calendar_view"] == "month"
-assert cfg["layout"] == {"theme": "rigonatti", "show_calendar": False, "calendar_view": "week", "agenda_first": False, "event_background": True}
+assert v["appearance"] == "dark" and v["status_bar"] is False                  # defaults: dark, bar off
+assert cfg["layout"] == {"theme": "rigonatti", "appearance": "light", "status_bar": True, "show_calendar": False,
+                         "calendar_view": "week", "agenda_first": False, "event_background": True}
 assert cfg["alerts"] == {"enabled": True, "minutes_before": 5, "second_flash": True, "flash_seconds": 5}
 assert v["alerts"]["second_flash"] is False                                  # default: off
 assert oct(settings_path(cfgp).stat().st_mode & 0o777) == "0o600"
@@ -84,6 +86,7 @@ def bad(**kw):
 bad(orientation="diagonal")
 bad(locale="fr")
 bad(theme="neon")
+bad(appearance="blue")
 bad(alerts={"enabled": True, "minutes_before": 0, "second_flash": True, "flash_seconds": 3})   # second flash vs "at event time"
 bad(calendar_view="year")
 bad(alerts={"enabled": True, "minutes_before": -1, "flash_seconds": 3})
@@ -103,5 +106,5 @@ try:
     urllib.request.urlopen(req)
 except urllib.error.HTTPError as e:
     assert "inválido" in json.loads(e.read())["error"]                      # erro localizado
-assert call("GET", "/preview.png?locale=pt-BR&theme=rigonatti&show_calendar=0&calendar_view=week")[1][:4] == b"\x89PNG"
+assert call("GET", "/preview.png?locale=pt-BR&theme=rigonatti&show_calendar=0&calendar_view=week&appearance=light&status_bar=1")[1][:4] == b"\x89PNG"
 print("ok")

@@ -8,6 +8,7 @@ from datetime import datetime
 
 from .render import render
 from .sources import fetch_events, load_config
+from .system import collect
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--config", default="config.yaml")
@@ -21,6 +22,8 @@ events = fetch_events(cfg, now)
 ori = a.orientation or cfg["display"].get("orientation", "portrait")
 ws = 0 if cfg["week_start"] == "monday" else 6
 lay = cfg.get("layout", {})
-render(events, now, ori, ws, lay.get("agenda_first", True), lay.get("event_background", False), cfg.get("locale", "en"), lay.get("theme", "default"),
-       lay.get("show_calendar", True), lay.get("calendar_view", "month")).save(a.out)
-print(f"{len(events)} eventos -> {a.out}")
+status_bar = bool(lay.get("status_bar"))
+render(events, now, ori, ws, lay.get("agenda_first", True), lay.get("event_background", False), cfg.get("locale", "en"),
+       lay.get("theme", "default"), lay.get("show_calendar", True), lay.get("calendar_view", "month"),
+       lay.get("appearance", "dark"), status_bar, collect() if status_bar else None).save(a.out)
+print(f"{len(events)} events -> {a.out}")

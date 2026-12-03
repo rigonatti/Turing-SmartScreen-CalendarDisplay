@@ -24,7 +24,15 @@ class FileDisplay:
         self.orientation = orientation
 
     def show(self, img: Image.Image) -> None:
+        self._frame = img.copy()
         img.save(self.out)
+
+    def show_region(self, img: Image.Image, x: int, y: int) -> None:
+        """Update a small part of the last frame (the seconds clock), like the real screen does."""
+        if getattr(self, "_frame", None) is None:
+            return
+        self._frame.paste(img, (x, y))
+        self._frame.save(self.out)
 
     def close(self) -> None:
         pass
@@ -59,6 +67,10 @@ class RealDisplay:
 
     def show(self, img: Image.Image) -> None:
         self.lcd.DisplayPILImage(img, 0, 0)
+
+    def show_region(self, img: Image.Image, x: int, y: int) -> None:
+        """Send only a small rectangle (a few KB instead of ~300 KB): fast enough to update every second."""
+        self.lcd.DisplayPILImage(img, x, y)
 
     def close(self) -> None:
         self.lcd.closeSerial()

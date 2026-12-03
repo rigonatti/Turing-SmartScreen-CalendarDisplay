@@ -6,7 +6,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 |---|---|---|
 | ![landscape](docs/images/landscape.png) | ![portrait](docs/images/portrait.png) | ![alert](docs/images/alert.png) |
 
-*(Images are renders with fake data.)* Português: [README.pt-BR.md](README.pt-BR.md)
+*(Images are renders with fake data.)* Português: [README.pt-BR.md](README.pt-BR.md) · What's new: [CHANGELOG.md](CHANGELOG.md)
 
 ## Features
 - 4 orientations; list/calendar position swappable; **event style**: a side color bar or a colored background per calendar (see [Event style](#event-style)).
@@ -16,6 +16,9 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 - Screen language: English (default) or Portuguese (pt-BR).
 - **Weekly calendar view:** a one-row strip with the current week on top and the event list below (see [Weekly calendar view](#weekly-calendar-view)).
 - **Agenda-only layout:** hide the monthly calendar and use the whole screen for the event list (see [Agenda-only layout](#agenda-only-layout)).
+- **Clock with seconds** that follows the Pi's clock: if the seconds stop, the Pi (or the service) has hung (see [Clock with seconds](#clock-with-seconds)).
+- **Status bar** (optional): the Pi's IP address, the connection in use (Ethernet / Wi-Fi) with its status, and free disk space (see [Status bar](#status-bar)).
+- **Light and dark appearance** (see [Appearance](#appearance-light--dark)).
 - **Flash alerts:** a first flash N minutes before the event and an optional **second flash** exactly at event time (see [Flash alerts](#flash-alerts)).
 - Two event-list themes: **Default**, and **Rigonatti Theme** (see [Themes](#themes)).
 - Settings web page (English/Portuguese) with live preview; changes apply to the screen in seconds, no restart.
@@ -31,6 +34,30 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 **Rigonatti Theme:** each event shows its **start time in a big font at the top-left**, with the **calendar name right below it**; the title sits to the right (up to two lines). A **separator with a day label** (Today / Tomorrow / weekday + date) divides the events of different days, and the list shows as many events as fit the available height. An event in progress shows "Now · until HH:MM". All-day events show "All day" instead of a time. With `layout.event_background: true` rows are filled with the calendar color:
 
 ![rigonatti with colored rows](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Clock with seconds
+The clock shows the seconds in a smaller font right next to the minutes (`14:20 37`) and follows the Pi's own clock. Because a full frame takes about 2 s to reach the screen, the clock is **not** redrawn with the whole frame: Gcal sends only a tiny rectangle (about 10-14 KB instead of ~300 KB) once per second, aligned to the whole second. As a bonus it works as a **heartbeat**: **if the seconds stop moving, the Pi, the service or the screen link has hung.** Calendars are downloaded in a background thread, so a slow network never freezes the seconds. The seconds are always on; the rest of the screen is only redrawn when something visible changes.
+
+## Status bar
+Set `layout.status_bar: true` (or tick **Show the status bar** on the web page) to reserve a thin bar at the top of the screen. It adapts to the available width in every orientation and shows:
+
+- a colored **dot** with the connection in use, **Ethernet** or **Wi-Fi** (with signal bars and, when there is room, the network name);
+- the Pi's **IP address**;
+- the connection **status**: green = online, amber = linked but no internet, red = offline;
+- the **free disk space** (`Disk 112 GB free (47%)`).
+
+| Landscape (dark) | Portrait (light, Ethernet) |
+|---|---|
+| ![status bar landscape](docs/images/status-bar-landscape.png) | ![status bar portrait](docs/images/status-bar-portrait.png) |
+
+The content below the bar is laid out in the remaining height, so everything still fits. Details are read on the Pi itself (`/proc/net`, `/sys/class/net`, and `iwgetid` or `nmcli` for the Wi-Fi name when installed) and refreshed in the background every 15 s. The internet check is a short TCP connection to `1.1.1.1` / `8.8.8.8`. No root is needed. On a computer that isn't a Pi (for example your Mac while developing) fewer fields may be available.
+
+## Appearance (light / dark)
+`layout.appearance` (or **Appearance** on the web page) selects `dark` (default) or `light`. It recolors the whole screen — background, text, separators, calendar, status bar and the alert screens — while keeping the same layout.
+
+| `dark` | `light` |
+|---|---|
+| ![dark](docs/images/appearance-dark.png) | ![light](docs/images/appearance-light.png) |
 
 ## Flash alerts
 The screen flashes full-screen in the event's calendar color, showing the calendar name, the title and the start time.
@@ -107,7 +134,7 @@ journalctl -u gcal -f
 To go back to your previous screen program: `sudo systemctl disable --now gcal && sudo systemctl start <your-service>`.
 
 ## Settings web page
-Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, event list theme, calendar view (month grid or weekly strip), whether to show the calendar, template (list/calendar position), event style, screen language and the flash alerts (on/off, when, duration, second flash). A preview updates as you change options.
+Open `http://<pi>:8080`. Configure calendars (add / remove / update URL, name, color, with a **Test** button), display mode, appearance (dark / light), status bar, event list theme, calendar view (month grid or weekly strip), whether to show the calendar, template (list/calendar position), event style, screen language and the flash alerts (on/off, when, duration, second flash). A preview updates as you change options.
 
 - Choices are saved to `settings.json` next to `config.yaml` (git-ignored, mode 600) and **override** the same keys in `config.yaml`. The `gcal` service reloads it automatically.
 - Saved calendar URLs are never sent back to the browser (secret tokens are masked). Leave a URL field empty to keep the current one.
@@ -131,6 +158,8 @@ Page URLs such as `calendar.google.com/calendar/embed?src=...` are **not** ICS f
 | `display.com_port` | `AUTO` | serial device path or `AUTO` |
 | `display.lib_path` | `~/turing-smart-screen-python` | where the screen library is cloned |
 | `display.reset_on_start` | `false` | reset the screen at start (+5 s) |
+| `layout.appearance` ⚙ | `dark` | `dark` or `light` ([Appearance](#appearance-light--dark)) |
+| `layout.status_bar` ⚙ | `false` | thin top bar with IP, connection (Ethernet / Wi-Fi) + status and free disk ([Status bar](#status-bar)) |
 | `layout.theme` ⚙ | `default` | event list style: `default` or `rigonatti` ([Themes](#themes)) |
 | `layout.calendar_view` ⚙ | `month` | `month`: monthly grid; `week`: one-row current-week strip with the list below ([Weekly calendar view](#weekly-calendar-view)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = event list only, no monthly calendar; only for `calendar_view: month` ([Agenda-only layout](#agenda-only-layout)) |
@@ -170,10 +199,12 @@ python -m gcal      [--config FILE] [--orientation O] [--out FILE.png]   # one p
 | Picture upside down | use `reverse_landscape` / `reverse_portrait` |
 | No events | use **Test** on the web page; check the URL is a real `.ics` feed; Google may lag a few hours |
 | Blink looks slow | each full-screen frame takes ~2 s over the screen's serial link; a 3 s flash shows 1–2 flashes |
+| The seconds stopped moving | the Pi, the `gcal` service or the screen link hung: check `systemctl status gcal` and `journalctl -u gcal -f` |
+| Status bar shows no Wi-Fi name | install `wireless-tools` (`iwgetid`) or use NetworkManager (`nmcli`); the name is optional |
 | Two programs fight over the screen | stop the other service; keep `Conflicts=` in `gcal.service` |
 
 ## How it works
-`sources.py` downloads ICS feeds (with per-calendar cache and fallback), expands recurrences, converts time zones, filters and de-duplicates. `render.py` draws the whole 320×480 / 480×320 frame with Pillow; `display.py` sends it with the library's `LcdCommRevA.DisplayPILImage`. `run.py` redraws when something changes (the serial link is slow), shows alerts, and reloads `config.yaml`/`settings.json` when they change. `web.py` is a dependency-free HTTP server for the settings page.
+`sources.py` downloads ICS feeds (with per-calendar cache and fallback), expands recurrences, converts time zones, filters and de-duplicates. `render.py` draws the whole 320×480 / 480×320 frame with Pillow; `display.py` sends it with the library's `LcdCommRevA.DisplayPILImage`. `run.py` redraws the full frame only when something visible changes (the serial link is slow), updates just the clock region every second, downloads calendars and reads the system status in background threads, shows alerts, and reloads `config.yaml`/`settings.json` when they change. `web.py` is a dependency-free HTTP server for the settings page.
 
 ## Development
 ```bash
