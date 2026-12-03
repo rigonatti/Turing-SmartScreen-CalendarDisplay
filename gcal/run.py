@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import signal
 import threading
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from .alerts import alert_settings, pick_alert
 from .display import FileDisplay, RealDisplay
+from .panel import Rotation, load_status, panel_config, render_page, page_keys
 from .render import render, render_alert, render_clock
 from .sources import fetch_events, load_config, settings_path
 from .system import StatusMonitor
@@ -75,8 +77,10 @@ def main() -> None:
 
     def derive(c: dict):
         return (0 if c["week_start"] == "monday" else 6, c.get("layout", {}), c.get("refresh", {}),
-                alert_settings(c), c.get("locale", "en"))
-    ws, lay, ref, alerts, locale = derive(cfg)
+                alert_settings(c), c.get("locale", "en"), panel_config(c))
+    ws, lay, ref, alerts, locale, pcfg = derive(cfg)
+    rotation = Rotation(pcfg)
+    pstatus, pstatus_at = None, -1e9
 
     stop = False
 
@@ -105,7 +109,8 @@ def main() -> None:
                 stamp = new_stamp
                 try:
                     cfg = load_config(a.config)
-                    ws, lay, ref, alerts, locale = derive(cfg)
+                    ws, lay, ref, alerts, locale, pcfg = derive(cfg)
+                    rotation = Rotation(pcfg)
                     if not a.orientation:
                         new_o = cfg["display"].get("orientation", "portrait")
                         if new_o != orientation:
@@ -128,6 +133,11 @@ def main() -> None:
             elif not lay.get("status_bar", True) and monitor is not None:
                 monitor.stop()
                 monitor = None
+            if pcfg["mode"] != "off" and time.monotonic() - pstatus_at >= 2:       # re-read status.json every 2 s
+                pstatus, pstatus_at = load_status(pcfg["file"]), time.monotonic()
+            view = ("calendar", None)
+            if pcfg["mode"] == "rotate":
+                view = rotation.pick(time.monotonic(), pstatus)
             hit = pick_alert(events, now, alerts, alert_state)
             wait = None
             if hit:
@@ -137,20 +147,32 @@ def main() -> None:
                 disp.show(img)
                 alert_on, last_key, last_sig, last_clock = True, None, None, None
                 wait = max(0.0, alerts["blink_interval"] - (time.monotonic() - t_send))   # minimum time per frame
+            elif view[0] == "page":                  # status page: replaces the calendar for a few seconds
+                flip = 0
+                keys = page_keys(pstatus)
+                img = render_page(view[1], pstatus, orientation, locale, lay.get("appearance", "dark"),
+                                  keys.index(view[1]) if view[1] in keys else 0, len(keys))
+                key = ("page", img.tobytes())
+                if key != last_key:
+                    disp.show(img)
+                    last_key, last_sig, last_clock, alert_on = key, None, None, False
             else:
                 flip = 0
                 if alert_on:                      # the alert is over: redraw the normal screen
                     alert_on, last_key, last_sig, last_clock = False, None, None, None
                 status = monitor.get() if monitor else None
                 # re-render only when something that can change the picture changed (minute, calendars, config, status)
-                sig = (now.replace(second=0, microsecond=0), ev_version, cfg_version, status)
+                strip = pcfg["mode"] == "strip"
+                sig = (now.replace(second=0, microsecond=0), ev_version, cfg_version, status,
+                       strip and json.dumps(pstatus, sort_keys=True))
                 if sig != last_sig:
                     last_sig = sig
                     img = render(events, now.replace(second=0, microsecond=0), orientation, ws,
                                  lay.get("agenda_first", True), lay.get("event_background", False), locale,
                                  lay.get("theme", "default"), lay.get("show_calendar", True),
                                  lay.get("calendar_view", "month"), lay.get("appearance", "dark"),
-                                 bool(lay.get("status_bar", True)), status, with_clock=False)
+                                 bool(lay.get("status_bar", True)), status, with_clock=False,
+                                 strip=strip, panel_status=pstatus)
                     key = img.tobytes()           # only resend the full frame when the picture really changed
                     if key != last_key:
                         disp.show(img)            # ~2 s over the serial link

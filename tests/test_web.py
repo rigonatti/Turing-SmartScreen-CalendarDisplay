@@ -107,4 +107,17 @@ try:
 except urllib.error.HTTPError as e:
     assert "inválido" in json.loads(e.read())["error"]                      # erro localizado
 assert call("GET", "/preview.png?locale=pt-BR&theme=rigonatti&show_calendar=0&calendar_view=week&appearance=light&status_bar=1")[1][:4] == b"\x89PNG"
+# status panel (strip / rotate), validated and saved by the page
+v = json.loads(call("GET", "/api/settings")[1])
+assert v["status_panel"] == {"mode": "off", "page_seconds": 10, "calendar_seconds": 40, "pin_on_problem": True}   # defaults
+sp_body = {**body, "status_panel": {"mode": "rotate", "page_seconds": 8, "calendar_seconds": 30, "pin_on_problem": False}}
+assert call("PUT", "/api/settings", sp_body)[0] == 200
+assert load_config(cfgp)["status_panel"] == {"mode": "rotate", "page_seconds": 8, "calendar_seconds": 30, "pin_on_problem": False}
+assert json.loads(call("GET", "/api/settings")[1])["status_panel"]["mode"] == "rotate"
+assert call("PUT", "/api/settings", {**body, "status_panel": {"mode": "strip"}})[0] == 200      # times fall back to defaults
+for bad_sp in ({"mode": "nope"}, {"mode": "rotate", "page_seconds": 1}, {"mode": "rotate", "calendar_seconds": 9999},
+               {"mode": "rotate", "page_seconds": "x"}):
+    assert call("PUT", "/api/settings", {**body, "status_panel": bad_sp})[0] == 400, bad_sp
+for m in ("off", "strip", "rotate"):
+    assert call("GET", f"/preview.png?orientation=landscape&panel={m}")[1][:4] == b"\x89PNG", m
 print("ok")

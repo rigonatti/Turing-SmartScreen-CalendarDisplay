@@ -53,6 +53,14 @@ A barra de status vem **ligada por padrão** (desde a v1.2.0): uma barra fina (2
 
 O conteúdo abaixo da barra é organizado na altura restante, então tudo continua cabendo. Os dados são lidos no próprio Pi (`/proc/net`, `/sys/class/net` e `iwgetid` ou `nmcli` para o nome do Wi-Fi, se instalados) e atualizados em segundo plano a cada 15 s. A checagem de internet é uma conexão TCP curta para `1.1.1.1` / `8.8.8.8`. Não precisa de root. Num computador que não é um Pi (por exemplo o seu Mac durante o desenvolvimento) podem faltar alguns campos.
 
+## Painel de status
+Opcional (`status_panel.mode`, ou **Painel de status** na página de configuração), desligado por padrão. Lê um `status.json` gravado por um coletor separado ([pi-status-collector](https://github.com/rigonatti/pi-status-collector): temperatura/CPU/memória/disco do Pi, mais VPS, serviços e backups a partir de uma página de status do Uptime Kuma) e mostra de dois jeitos:
+
+- `strip`: uma faixa fina no pé da tela do calendário com um ponto colorido por seção (Pi, VPS, Backup, Serviços; verde/âmbar/vermelho). O calendário perde 20 px de altura.
+- `rotate`: páginas de status (Pi, VPS, Backup, Serviços) alternam com o calendário: o calendário por `calendar_seconds` (padrão 40) e depois cada página por `page_seconds` (padrão 10). Com `pin_on_problem` (padrão ligado), enquanto algo estiver **vermelho** só as páginas com problema ficam na tela até a correção. Os alertas de flash dos compromissos têm sempre prioridade.
+
+Se o `status.json` não existir ou tiver mais de 3 minutos, a tela mostra **Sem dados** em vermelho, e um coletor travado nunca parece verde. O caminho do arquivo é `status_panel.file` no `config.yaml` (padrão `/DATA/AppData/pi-status-collector/data/status.json`); o modo e os tempos são salvos pela página de configuração.
+
 ## Aparência clara / escura
 `layout.appearance` (ou **Aparência** na página web) escolhe `dark` (padrão, escuro) ou `light` (claro). Recolore a tela inteira — fundo, textos, separadores, calendário, barra de status e as telas de alerta — mantendo o mesmo layout.
 
