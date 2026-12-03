@@ -32,6 +32,7 @@ def load_config(path: str | Path) -> dict:
     if sp.exists():
         for k, v in json.loads(sp.read_text()).items():
             cfg[k] = {**cfg[k], **v} if isinstance(v, dict) and isinstance(cfg.get(k), dict) else v
+    cfg["_dir"] = str(Path(path).resolve().parent)          # token files etc. are looked up next to the config
     cfg.setdefault("timezone", "America/Sao_Paulo")
     cfg.setdefault("week_start", "monday")
     cfg.setdefault("display", {})
@@ -118,11 +119,16 @@ def fetch_events(cfg: dict, now: datetime, cache_dir: str | Path = "cache") -> l
         name = cal_cfg["name"]
         cf = _cache_file(cache_dir, name)
         try:
-            if cal_cfg.get("type", "ics") != "ics":
-                raise NotImplementedError(f"type {cal_cfg['type']} not supported yet")
+            kind = cal_cfg.get("type", "ics")
+            if kind not in ("ics", "google"):
+                raise NotImplementedError(f"type {kind} not supported yet")
             rules = {k: cfg.get("ignore", {}).get(k, []) + cal_cfg.get("ignore", {}).get(k, [])
                      for k in ("description_contains", "title_contains", "title_equals")}
-            evs = parse_ics(_fetch_ics(cal_cfg["url"]), cal_cfg, start, end, tz, rules)
+            if kind == "google":                         # Google Calendar API (OAuth): full titles, several calendars
+                from . import google
+                evs = google.fetch(cal_cfg, start, end, tz, rules, cfg.get("_dir", "."), _ignored)
+            else:
+                evs = parse_ics(_fetch_ics(cal_cfg["url"]), cal_cfg, start, end, tz, rules)
             cf.write_text(json.dumps(_dump(evs), ensure_ascii=False))
         except Exception as exc:  # network down, invalid URL, etc.
             log.warning("calendar %s failed (%s: %s); using cache", name, type(exc).__name__, exc)

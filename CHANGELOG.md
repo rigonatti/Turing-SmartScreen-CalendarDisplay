@@ -2,9 +2,13 @@
 
 All notable changes to Gcal. Dates are YYYY-MM-DD.
 
-## [1.1.0] - 2026-12-02 — "Heartbeat, status bar and light mode"
+## [1.1.0] - 2026-12-02 — "Heartbeat, status bar, light mode and Google Calendar API"
 
 ### Added
+- **Google Calendar source through the API** (`type: google`, OAuth, read-only): real event titles for calendars whose iCal
+  feed only exposes "Busy", and every calendar of an account (`calendars: all`). One-time browser authorization with
+  `python -m gcal.auth`; the Pi only needs the token file. Standard library only. Declined and cancelled events are skipped.
+- Settings page: Google accounts show as rows (rename, color, **Test**); the page keeps them intact when saving.
 - **Clock with seconds** next to the minutes, following the Pi's clock. It is updated every second as a tiny screen
   region (~10-14 KB instead of a ~300 KB full frame), so it also works as a **heartbeat**: if the seconds stop, the Pi,
   the service or the screen link has hung.
@@ -21,6 +25,10 @@ All notable changes to Gcal. Dates are YYYY-MM-DD.
 - Updated screenshots in the README (now showing the seconds).
 
 ### Notes
+- Calendars saved from the settings page live in `settings.json`, which **overrides** the `calendars` list of `config.yaml`:
+  edit the entry there (or on the page) when switching a calendar to `type: google` on a Pi that already uses the page.
+- With the Google consent screen in *Testing* (External) mode, Google expires the token after 7 days; use an *Internal*
+  consent screen (Workspace) or publish the app to avoid re-authorizing.
 - With the status bar on, the content is laid out in the remaining height (16 px less).
 - Wi-Fi network names need `iwgetid` (wireless-tools) or `nmcli` (NetworkManager); everything else works without them.
 

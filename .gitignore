@@ -11,3 +11,6 @@ config.yaml
 settings.json
 log.log
 .DS_Store
+google-client*.json
+google-token*.json
+client_secret*.json

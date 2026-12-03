@@ -109,6 +109,7 @@
 const $ = id => document.getElementById(id);
 const T = {
   en: {
+    google_row:'Google account (OAuth) — authorized with gcal.auth',
     appearance:'Appearance', app_dark:'Dark', app_light:'Light', status_bar:'Show the status bar',
     status_hint:"A thin bar at the top with the Pi's IP address, the connection (Ethernet / Wi-Fi) and its status, and free disk space.",
     cal_view:'Calendar view', view_month:'Monthly grid', view_week:'Weekly strip (current week on top, list below)',
@@ -137,6 +138,7 @@ const T = {
     current:'Current: ', confirm_rm:'Remove "{name}"?', this_cal:'this calendar', events:'{n} events'
   },
   'pt-BR': {
+    google_row:'Conta Google (OAuth) — autorizada com gcal.auth',
     appearance:'Aparência', app_dark:'Escuro', app_light:'Claro', status_bar:'Mostrar a barra de status',
     status_hint:'Uma barra fina no topo com o IP do Pi, a conexão (Ethernet / Wi-Fi) e o status dela, e o espaço livre em disco.',
     cal_view:'Visão do calendário', view_month:'Grade mensal', view_week:'Faixa semanal (semana atual no topo, lista abaixo)',
@@ -173,7 +175,7 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
   document.querySelectorAll('[data-i18n-title]').forEach(e => e.title = t(e.dataset.i18nTitle));
   document.querySelectorAll('[data-i18n-alt]').forEach(e => e.alt = t(e.dataset.i18nAlt));
-  document.querySelectorAll('.cal .url').forEach(u => u.placeholder = u.dataset.cur || t('url_ph'));
+  document.querySelectorAll('.cal .url').forEach(u => u.placeholder = u.dataset.google ? t('google_row') : (u.dataset.cur || t('url_ph')));
   tplLabels();
 }
 const api = async (method, path, body) => {
@@ -189,7 +191,8 @@ function addRow(c = {id:null, name:'', color:'#4285F4', url_masked:''}) {
   const name = Object.assign(document.createElement('input'), {type:'text', value:c.name, maxLength:40});
   name.dataset.i18nPh = 'name_ph';
   const url = Object.assign(document.createElement('input'), {type:'text', autocomplete:'off', spellcheck:false});
-  url.className = 'url'; url.dataset.cur = c.url_masked || ''; if (c.url_masked) url.title = t('current') + c.url_masked;
+  url.className = 'url'; url.dataset.cur = c.url_masked || '';
+  if (c.type === 'google') { url.disabled = true; url.dataset.google = '1'; } if (c.url_masked) url.title = t('current') + c.url_masked;
   const test = document.createElement('button'); test.type = 'button'; test.dataset.i18n = 'test';
   const rm = document.createElement('button'); rm.type = 'button'; rm.dataset.i18n = 'remove'; rm.className = 'danger';
   const res = document.createElement('span'); res.className = 'test';
