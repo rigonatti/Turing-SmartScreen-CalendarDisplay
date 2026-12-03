@@ -40,7 +40,7 @@ Shows your **next appointments** and a **monthly calendar** on a Turing Smart Sc
 The clock shows the seconds in a smaller font right next to the minutes (`14:20 37`) and follows the Pi's own clock. Because a full frame takes about 2 s to reach the screen, the clock is **not** redrawn with the whole frame: Gcal sends only a tiny rectangle (about 10-14 KB instead of ~300 KB) once per second, aligned to the whole second. As a bonus it works as a **heartbeat**: **if the seconds stop moving, the Pi, the service or the screen link has hung.** Calendars are downloaded in a background thread, so a slow network never freezes the seconds. The seconds are always on; the rest of the screen is only redrawn when something visible changes.
 
 ## Status bar
-The status bar is **on by default** (since v1.2.0): a thin bar reserved at the top of the screen. Set `layout.status_bar: false` (or untick **Show the status bar** on the web page) to hide it. It adapts to the available width in every orientation and shows:
+The status bar is **on by default** (since v1.2.0): a thin bar (22 px high, 12 px text) reserved at the top of the screen. Set `layout.status_bar: false` (or untick **Show the status bar** on the web page) to hide it. It adapts to the available width in every orientation and shows:
 
 - a colored **dot** with the connection in use, **Ethernet** or **Wi-Fi** (with signal bars and, when there is room, the network name);
 - the Pi's **IP address**;
