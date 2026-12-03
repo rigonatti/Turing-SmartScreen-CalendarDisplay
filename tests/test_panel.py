@@ -82,6 +82,16 @@ for loc in STRINGS:
     assert lv == "none"
 assert page_rows("pi", status(pi={**ok["pi"], "temp_c": 76, "level": "bad"}), STRINGS["en"])[0][0][2] == "bad"
 
+# APIs grid page: only appears when the collector reports keys; renders in every orientation; red on a down key
+K = {"level": "bad", "items": [{"name": "Agente", "up": True}, {"name": "Dike", "up": False}, {"name": "Compras", "up": True},
+                               {"name": "Esteira", "up": True}, {"name": "Clarus", "up": True}]}
+assert "keys" not in page_keys(ok) and page_keys(status(keys=K))[-1] == "keys"
+assert "keys" not in page_keys(status(keys={"level": "ok", "items": []}))
+assert level_of(status(keys=K), "keys") == "bad"
+for o, size in (("landscape", (480, 320)), ("portrait", (320, 480))):
+    assert render_page("keys", status(keys=K), o, "pt-BR", "dark", 4, 6).size == size
+    assert render_page("keys", status(keys={"level": "ok", "items": []}), o).size == size
+
 # rendering: sizes for every orientation, pages and strip
 for o, size in (("landscape", (480, 320)), ("reverse_landscape", (480, 320)), ("portrait", (320, 480)), ("reverse_portrait", (320, 480))):
     for k in page_keys(ok) + ["no_data"]:
