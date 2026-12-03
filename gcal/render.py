@@ -7,7 +7,9 @@ from __future__ import annotations
 import calendar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -26,6 +28,8 @@ STRINGS = {
         "date": "{month} {day}", "today": "Today", "tomorrow": "Tomorrow", "all_day": "All day",
         "now_until": "Now · until {t}", "none": "No events", "event": "Event",
         "in_min": "in {n} min", "in_lt1": "in less than 1 min", "starting": "Starting now",
+        "disk": "Disk", "free": "free", "ethernet": "Ethernet", "wifi": "Wi-Fi", "network": "Network",
+        "online": "Online", "no_internet": "No internet", "offline": "Offline",
     },
     "pt-BR": {
         "months": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
@@ -35,6 +39,8 @@ STRINGS = {
         "date": "{day} de {month}", "today": "Hoje", "tomorrow": "Amanhã", "all_day": "Dia todo",
         "now_until": "Agora · até {t}", "none": "Sem compromissos", "event": "Compromisso",
         "in_min": "em {n} min", "in_lt1": "em menos de 1 min", "starting": "Começando agora",
+        "disk": "Disco", "free": "livre", "ethernet": "Ethernet", "wifi": "Wi-Fi", "network": "Rede",
+        "online": "Online", "no_internet": "Sem internet", "offline": "Offline",
     },
 }
 LOCALES = list(STRINGS)
@@ -44,13 +50,22 @@ def _S(locale: str) -> dict:
     return STRINGS.get(locale, STRINGS["en"])
 
 
-BG = (14, 15, 20)
-FG = (236, 238, 242)
-DIM = (126, 132, 146)
-LINE = (38, 41, 52)
-ACCENT = (255, 96, 82)
-CARD = (24, 26, 36)
+# Colors. "dark" is the original look; "light" is the same layout on a light background.
+PALETTES = {
+    "dark": dict(bg=(14, 15, 20), fg=(236, 238, 242), dim=(126, 132, 146), line=(38, 41, 52), card=(24, 26, 36),
+                 accent=(255, 96, 82), faint=(68, 72, 84), past=(104, 108, 122), sun=(255, 140, 130),
+                 ok=(52, 199, 89), warn=(255, 159, 10), bad=(255, 69, 58)),
+    "light": dict(bg=(246, 247, 250), fg=(24, 26, 34), dim=(104, 110, 126), line=(210, 214, 223), card=(232, 235, 241),
+                  accent=(232, 64, 52), faint=(176, 181, 194), past=(150, 155, 168), sun=(214, 80, 70),
+                  ok=(30, 158, 62), warn=(204, 122, 0), bad=(214, 40, 30)),
+}
+APPEARANCES = list(PALETTES)
 CALENDAR_VIEWS = ["month", "week"]
+BAR_H = 16                      # status bar height (px) at the top of the screen
+
+
+def _P(appearance: str) -> SimpleNamespace:
+    return SimpleNamespace(**PALETTES.get(appearance, PALETTES["dark"]))
 
 
 @dataclass
@@ -63,6 +78,7 @@ class Event:
     calendar: str = ""
 
 
+@lru_cache(maxsize=64)
 def _font(bold: bool, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONT_DIR / ("Roboto-Bold.ttf" if bold else "Roboto-Regular.ttf")), size)
 
@@ -93,24 +109,72 @@ def _days_with_events(events: list[Event]) -> dict[date, list[str]]:
     return out
 
 
-def _header(draw, box, now: datetime, big: bool, S: dict):
-    x0, y0, x1, y1 = box
-    draw.text((x0 + 12, y0 + 6), f"{now:%H:%M}", font=_font(True, 38 if big else 34), fill=FG)
-    draw.text((x1 - 12, y0 + 10), S["days"][now.weekday()].capitalize(), font=_font(True, 17), fill=ACCENT, anchor="ra")
-    draw.text((x1 - 12, y0 + 31), S["date"].format(day=now.day, month=S["months"][now.month - 1]), font=_font(False, 14), fill=DIM, anchor="ra")
+# ---- clock (HH:MM big + seconds small) -------------------------------------------------------------------------
+
+def _clock_geom(box: tuple[int, int, int, int], big: bool) -> dict:
+    """Geometry of the clock inside a header box. The same numbers drive the full frame and the 1 Hz
+    partial update of the clock region, so both always agree."""
+    x0, y0, x1, _ = box
+    narrow = (x1 - x0) < 300
+    hm_size, s_size = (30, 14) if narrow else ((38, 18) if big else (34, 16))
+    fhm, fs = _font(True, hm_size), _font(True, s_size)
+    asc, desc = fhm.getmetrics()
+    width = fhm.getlength("88:88") + 6 + fs.getlength("88")
+    return dict(hm=fhm, sec=fs, x=x0 + 12, y=y0 + 6, asc=asc,
+                region=(x0 + 6, y0 + 2, int(width) + 12, asc + desc + 6))        # x, y, w, h
 
 
-def _month(draw, box, now: datetime, events: list[Event], week_start: int, S: dict):
+def _clock(draw, g: dict, now: datetime, P, dx: int = 0, dy: int = 0):
+    """Draw the clock; (dx, dy) shifts coordinates when drawing into a small region image."""
+    x, y = g["x"] - dx, g["y"] - dy
+    hm = f"{now:%H:%M}"
+    draw.text((x, y), hm, font=g["hm"], fill=P.fg)
+    draw.text((x + draw.textlength(hm, font=g["hm"]) + 6, y + g["asc"]), f"{now:%S}", font=g["sec"], fill=P.dim, anchor="ls")
+
+
+def _date(draw, box, now: datetime, S: dict, P):
     x0, y0, x1, y1 = box
-    w, h = x1 - x0, y1 - y0
-    draw.text((x0 + 12, y0), f"{S['months'][now.month - 1].capitalize()} {now.year}", font=_font(True, 16), fill=FG)
+    draw.text((x1 - 12, y0 + 10), S["days"][now.weekday()].capitalize(), font=_font(True, 17), fill=P.accent, anchor="ra")
+    draw.text((x1 - 12, y0 + 31), S["date"].format(day=now.day, month=S["months"][now.month - 1]), font=_font(False, 14), fill=P.dim, anchor="ra")
+
+
+def _header_geometry(layout: str, agenda_first: bool, show_calendar: bool, calendar_view: str):
+    """(box, big) of the header (clock + date) for a layout, in content coordinates."""
+    if layout == "portrait":
+        return (0, 0, 320, 62), True
+    if calendar_view == "week":
+        return (0, 0, 480, 48), False
+    if not show_calendar:
+        return (0, 0, 480, 54), False
+    return ((244, 0, 480, 54) if agenda_first else (0, 0, 236, 54)), False
+
+
+def render_clock(now: datetime, orientation: str = "portrait", agenda_first: bool = True, show_calendar: bool = True,
+                 calendar_view: str = "month", appearance: str = "dark", status_bar: bool = False):
+    """Small image of just the clock plus its (x, y) position on the screen: sent to the display every second."""
+    layout = LAYOUT_OF[orientation]
+    box, big = _header_geometry(layout, agenda_first, show_calendar, calendar_view)
+    g = _clock_geom(box, big)
+    rx, ry, rw, rh = g["region"]
+    P = _P(appearance)
+    img = Image.new("RGB", (rw, rh), P.bg)
+    _clock(ImageDraw.Draw(img), g, now, P, rx, ry)
+    return img, (rx, ry + (BAR_H if status_bar else 0))
+
+
+# ---- calendar widgets ---------------------------------------------------------------------------------------------
+
+def _month(draw, box, now: datetime, events: list[Event], week_start: int, S: dict, P):
+    x0, y0, x1, y1 = box
+    w = x1 - x0
+    draw.text((x0 + 12, y0), f"{S['months'][now.month - 1].capitalize()} {now.year}", font=_font(True, 16), fill=P.fg)
     top = y0 + 26
     colw = (w - 8) / 7
     order = [(week_start + i) % 7 for i in range(7)]
     for i, wd in enumerate(order):
         cx = x0 + 4 + colw * (i + .5)
         draw.text((cx, top), S["days_short"][wd][:3], font=_font(False, 11),
-                  fill=ACCENT if wd == 6 else DIM, anchor="ma")
+                  fill=P.accent if wd == 6 else P.dim, anchor="ma")
     cal = calendar.Calendar(firstweekday=week_start)
     weeks = cal.monthdatescalendar(now.year, now.month)
     gy = top + 18
@@ -123,12 +187,12 @@ def _month(draw, box, now: datetime, events: list[Event], week_start: int, S: di
             inmonth = d.month == now.month
             if d == now.date():
                 rad = min(colw, rowh) * .38
-                draw.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), fill=ACCENT)
+                draw.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), fill=P.accent)
                 col = (255, 255, 255)
             else:
-                col = FG if inmonth else (68, 72, 84)
+                col = P.fg if inmonth else P.faint
                 if inmonth and d.weekday() == 6:
-                    col = (255, 140, 130)
+                    col = P.sun
             draw.text((cx, cy), str(d.day), font=_font(d == now.date(), 14), fill=col, anchor="mm")
             dots = marks.get(d, [])[:3]
             if dots and inmonth:
@@ -139,7 +203,7 @@ def _month(draw, box, now: datetime, events: list[Event], week_start: int, S: di
                     draw.ellipse((px - 2, dy - 2, px + 2, dy + 2), fill=_rgb(hexc))
 
 
-def _week(draw, box, now: datetime, events: list[Event], week_start: int, S: dict):
+def _week(draw, box, now: datetime, events: list[Event], week_start: int, S: dict, P):
     """One-row calendar of the current week: weekday, day number, colored dots for days with events."""
     x0, y0, x1, y1 = box
     gap = 4
@@ -152,9 +216,9 @@ def _week(draw, box, now: datetime, events: list[Event], week_start: int, S: dic
         cx0 = x0 + 8 + i * (cw + gap)
         cx = cx0 + cw / 2
         is_today = d == today
-        draw.rounded_rectangle((cx0, y0, cx0 + cw, y1), radius=10, fill=ACCENT if is_today else CARD)
-        label = (255, 255, 255) if is_today else (ACCENT if d.weekday() == 6 else DIM)
-        num = (255, 255, 255) if is_today else (FG if d > today else (104, 108, 122))
+        draw.rounded_rectangle((cx0, y0, cx0 + cw, y1), radius=10, fill=P.accent if is_today else P.card)
+        label = (255, 255, 255) if is_today else (P.accent if d.weekday() == 6 else P.dim)
+        num = (255, 255, 255) if is_today else (P.fg if d > today else P.past)
         draw.text((cx, y0 + 7), S["days_short"][d.weekday()][:3], font=_font(False, 11), fill=label, anchor="mt")
         draw.text((cx, y0 + (y1 - y0) * 0.5), str(d.day), font=_font(True, 20), fill=num, anchor="mm")
         dots = marks.get(d, [])[:3]
@@ -180,11 +244,13 @@ def _text_on(color: tuple[int, int, int]) -> tuple[int, int, int]:
     return (20, 22, 28) if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else (255, 255, 255)
 
 
-def _agenda(draw, box, now: datetime, events: list[Event], n: int, S: dict, event_bg: bool = False):
+# ---- event lists ---------------------------------------------------------------------------------------------------
+
+def _agenda(draw, box, now: datetime, events: list[Event], n: int, S: dict, P, event_bg: bool = False):
     x0, y0, x1, y1 = box
     upcoming = sorted((e for e in events if e.end > now), key=lambda e: (e.start, e.title))[:n]
     if not upcoming:
-        draw.text(((x0 + x1) / 2, (y0 + y1) / 2), S["none"], font=_font(False, 16), fill=DIM, anchor="mm")
+        draw.text(((x0 + x1) / 2, (y0 + y1) / 2), S["none"], font=_font(False, 16), fill=P.dim, anchor="mm")
         return
     rowh = (y1 - y0) / n
     for i, e in enumerate(upcoming):
@@ -206,7 +272,7 @@ def _agenda(draw, box, now: datetime, events: list[Event], n: int, S: dict, even
             tx, ty = x0 + 18, y + 6
         else:
             draw.rounded_rectangle((x0 + 12, y + 6, x0 + 16, y + rowh - 6), radius=2, fill=col)
-            tc, sc = FG, (ACCENT if in_progress else DIM)
+            tc, sc = P.fg, (P.accent if in_progress else P.dim)
             tx, ty = x0 + 26, y + 8
         maxw = x1 - tx - 12
         draw.text((tx, ty), _fit(draw, e.title, _font(True, 15), maxw), font=_font(True, 15), fill=tc)
@@ -221,13 +287,13 @@ def _mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[in
     return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))  # type: ignore[return-value]
 
 
-def _agenda_rigonatti(draw, box, now: datetime, events: list[Event], n: int, S: dict, event_bg: bool = False):
+def _agenda_rigonatti(draw, box, now: datetime, events: list[Event], n: int, S: dict, P, event_bg: bool = False):
     """"Rigonatti Theme": big start time at the top-left of each event with the calendar name under it,
     title on the right, and a separator/header between days (Today, Tomorrow, later days)."""
     x0, y0, x1, y1 = box
     upcoming = sorted((e for e in events if e.end > now), key=lambda e: (e.start, e.title))
     if not upcoming:
-        draw.text(((x0 + x1) / 2, (y0 + y1) / 2), S["none"], font=_font(False, 16), fill=DIM, anchor="mm")
+        draw.text(((x0 + x1) / 2, (y0 + y1) / 2), S["none"], font=_font(False, 16), fill=P.dim, anchor="mm")
         return
     tcol_w = 74                                              # left column: time + calendar name
     y, last_day = y0, None
@@ -239,9 +305,9 @@ def _agenda_rigonatti(draw, box, now: datetime, events: list[Event], n: int, S: 
         if day != last_day:                                  # separator + day label
             label = _day_label(day, now.date(), S).upper()
             f = _font(True, 11)
-            draw.text((x0 + 14, y + HEAD_H / 2), label, font=f, fill=ACCENT if day == now.date() else DIM, anchor="lm")
+            draw.text((x0 + 14, y + HEAD_H / 2), label, font=f, fill=P.accent if day == now.date() else P.dim, anchor="lm")
             lx = x0 + 14 + draw.textlength(label, font=f) + 8
-            draw.line((lx, y + HEAD_H / 2, x1 - 12, y + HEAD_H / 2), fill=LINE, width=1)
+            draw.line((lx, y + HEAD_H / 2, x1 - 12, y + HEAD_H / 2), fill=P.line, width=1)
             y += HEAD_H
             last_day = day
         col = _rgb(e.color)
@@ -253,7 +319,7 @@ def _agenda_rigonatti(draw, box, now: datetime, events: list[Event], n: int, S: 
             tx = x0 + 18
         else:
             draw.rounded_rectangle((x0 + 12, y + 4, x0 + 15, y + ROW_H - 6), radius=2, fill=col)
-            tc, sc = FG, DIM
+            tc, sc = P.fg, P.dim
             tx = x0 + 24
         when = S["all_day"] if e.all_day else f"{e.start:%H:%M}"
         draw.text((tx, y + 3), when, font=_font(True, 13 if e.all_day else 22), fill=tc)
@@ -263,7 +329,7 @@ def _agenda_rigonatti(draw, box, now: datetime, events: list[Event], n: int, S: 
         if in_progress:                                       # title on one line + accent "Now · until"
             draw.text((title_x, y + 5), _fit(draw, e.title, _font(True, 15), maxw), font=_font(True, 15), fill=tc)
             draw.text((title_x, y + 25), S["now_until"].format(t=f"{e.end:%H:%M}"), font=_font(True, 12),
-                      fill=tc if event_bg else ACCENT)
+                      fill=tc if event_bg else P.accent)
         else:
             lines, fits = _wrap(draw, e.title, 15, maxw, 2)
             lines = lines[:2]
@@ -277,51 +343,118 @@ def _agenda_rigonatti(draw, box, now: datetime, events: list[Event], n: int, S: 
 AGENDAS = {"default": _agenda, "rigonatti": _agenda_rigonatti}
 
 
+# ---- status bar ---------------------------------------------------------------------------------------------------
+
+def _status_bar(draw, w: int, st, S: dict, P):
+    """Thin bar at the very top: connection (dot + Ethernet/Wi-Fi + signal), IP, state, and free disk space."""
+    draw.rectangle((0, 0, w, BAR_H - 1), fill=P.card)
+    draw.line((0, BAR_H - 1, w, BAR_H - 1), fill=P.line)
+    f = _font(False, 10)
+    cy = (BAR_H - 1) / 2
+    if st is None:
+        draw.text((10, cy), "—", font=f, fill=P.dim, anchor="lm")
+        return
+    online = st.link_up and st.internet is not False
+    dot = P.ok if online else (P.warn if st.link_up else P.bad)
+    kind = S["wifi"] if st.kind == "wifi" else S["ethernet"] if st.kind == "ethernet" else S["network"]
+    state = (S["online"] if st.internet else S["no_internet"] if st.link_up and st.internet is False
+             else "" if st.link_up else S["offline"])
+    ip = st.ip if (st.link_up and st.ip) else "—"
+    free = f"{st.disk_free_gb} GB {S['free']}"
+    right_opts = [f"{S['disk']} {free} ({st.disk_free_pct}%)", f"{S['disk']} {free}", f"{st.disk_free_gb} GB"]
+    bars_w = 15 if st.kind == "wifi" and st.bars is not None else 0
+    show_ssid = st.kind == "wifi" and bool(st.ssid)
+
+    def width_of(parts, right):
+        return (18 + draw.textlength(kind, font=f) + bars_w + sum(10 + draw.textlength(t, font=f) for t, _ in parts)
+                + 14 + draw.textlength(right, font=f))
+
+    # keep as much as fits: keep the full disk text if possible, dropping the Wi-Fi name first, then the state word
+    variants = []
+    for r in right_opts:
+        for use_ssid, use_state in ((True, True), (False, True), (False, False)):
+            parts = ([(st.ssid, "ssid")] if use_ssid and show_ssid else []) + [(ip, "ip")] + \
+                    ([(state, "state")] if use_state and state else [])
+            variants.append((parts, r))
+    parts, right = next((v for v in variants if width_of(*v) <= w - 20), variants[-1])
+    x = 8
+    draw.ellipse((x, cy - 3, x + 6, cy + 3), fill=dot)
+    x += 12
+    draw.text((x, cy), kind, font=f, fill=P.fg, anchor="lm")
+    x += draw.textlength(kind, font=f) + 5
+    if bars_w:
+        for i in range(4):
+            h = 3 + i * 2
+            draw.rectangle((x + i * 3, cy + 4 - h, x + i * 3 + 1, cy + 4), fill=P.fg if i < (st.bars or 0) else P.line)
+        x += 10
+    for text, role in parts:
+        x += 5
+        draw.text((x, cy), "·", font=f, fill=P.faint, anchor="lm")
+        x += 6
+        color = P.fg if role == "ip" else (P.ok if online else P.warn) if role == "state" else P.dim
+        draw.text((x, cy), text, font=f, fill=color, anchor="lm")
+        x += draw.textlength(text, font=f)
+    draw.text((w - 8, cy), right, font=f, fill=P.dim, anchor="rm")
+
+
+# ---- full frame ---------------------------------------------------------------------------------------------------
+
 def render(events: list[Event], now: datetime, orientation: str = "portrait", week_start: int = 0,
            agenda_first: bool = True, event_background: bool = False, locale: str = "en",
-           theme: str = "default", show_calendar: bool = True, calendar_view: str = "month") -> Image.Image:
+           theme: str = "default", show_calendar: bool = True, calendar_view: str = "month",
+           appearance: str = "dark", status_bar: bool = False, status=None,
+           with_clock: bool = True) -> Image.Image:
     """agenda_first: portrait -> list on top, month below; landscape -> list on the left, month on the right.
     False swaps them (month first). show_calendar=False draws only the header and the event list (full screen).
     calendar_view="week" replaces the month grid with a one-row week strip at the top, the event list below; it takes
-    precedence over show_calendar (which only matters for the month view)."""
+    precedence over show_calendar (which only matters for the month view).
+    status_bar=True reserves a thin bar at the top for `status` (a gcal.system.NetStatus) and shrinks the content.
+    with_clock=False leaves the clock area empty: the run loop updates it every second as a small region instead."""
     layout = LAYOUT_OF[orientation]
-    S = _S(locale)
+    S, P = _S(locale), _P(appearance)
     agenda = AGENDAS.get(theme, _agenda)
-    img = Image.new("RGB", SIZES[layout], BG)
-    d = ImageDraw.Draw(img)
+    W, FH = SIZES[layout]
+    top = BAR_H if status_bar else 0
+    H = FH - top                                            # content height
+    content = Image.new("RGB", (W, H), P.bg)
+    d = ImageDraw.Draw(content)
+    ag = lambda box, n: agenda(d, box, now, events, n, S, P, event_background)
+    hbox, big = _header_geometry(layout, agenda_first, show_calendar, calendar_view)
+    _date(d, hbox, now, S, P)
+    if with_clock:
+        _clock(d, _clock_geom(hbox, big), now, P)
     if calendar_view == "week":                             # week strip on top, event list below (ignores show_calendar)
         if layout == "portrait":
-            _header(d, (0, 0, 320, 62), now, big=True, S=S)
-            _week(d, (0, 66, 320, 146), now, events, week_start, S)
-            agenda(d, (0, 154, 320, 478), now, events, 6, S, event_background)
+            _week(d, (0, 66, 320, 146), now, events, week_start, S, P)
+            ag((0, 154, 320, H - 2), 6)
         else:
-            _header(d, (0, 0, 480, 48), now, big=False, S=S)
-            _week(d, (0, 52, 480, 118), now, events, week_start, S)
-            agenda(d, (0, 124, 480, 316), now, events, 3, S, event_background)
-    elif not show_calendar:                                 # agenda-only (month view with the calendar hidden): header + list over the whole screen
+            _week(d, (0, 52, 480, 118), now, events, week_start, S, P)
+            ag((0, 124, 480, H - 4), 3)
+    elif not show_calendar:                                 # agenda-only (month view with the calendar hidden)
         if layout == "portrait":
-            _header(d, (0, 0, 320, 62), now, big=True, S=S)
-            agenda(d, (0, 66, 320, 478), now, events, 8, S, event_background)
+            ag((0, 66, 320, H - 2), 8)
         else:
-            _header(d, (0, 0, 480, 54), now, big=False, S=S)
-            agenda(d, (0, 58, 480, 316), now, events, 5, S, event_background)
+            ag((0, 58, 480, H - 4), 5)
     elif layout == "portrait":
-        _header(d, (0, 0, 320, 62), now, big=True, S=S)
         if agenda_first:
-            agenda(d, (0, 64, 320, 262), now, events, 4, S, event_background)
-            d.line((12, 266, 308, 266), fill=LINE, width=1)
-            _month(d, (0, 270, 320, 480), now, events, week_start, S)
+            ag((0, 64, 320, 262), 4)
+            d.line((12, 266, 308, 266), fill=P.line, width=1)
+            _month(d, (0, 270, 320, H), now, events, week_start, S, P)
         else:
-            _month(d, (0, 62, 320, 292), now, events, week_start, S)
-            d.line((12, 292, 308, 292), fill=LINE, width=1)
-            agenda(d, (0, 296, 320, 480), now, events, 4, S, event_background)
+            _month(d, (0, 62, 320, 292), now, events, week_start, S, P)
+            d.line((12, 292, 308, 292), fill=P.line, width=1)
+            ag((0, 296, 320, H), 4)
     else:
-        left, right = ((0, 8, 236, 316), (244, 0, 480, 320)) if agenda_first else ((0, 0, 236, 320), (244, 8, 480, 316))
+        left, right = ((0, 8, 236, H - 4), (244, 0, 480, H)) if agenda_first else ((0, 0, 236, H), (244, 8, 480, H - 4))
         a_box, m_box = (left, right) if agenda_first else (right, left)
-        _header(d, (m_box[0], 0, m_box[2], 54), now, big=False, S=S)
-        _month(d, (m_box[0], 54, m_box[2], 320), now, events, week_start, S)
-        d.line((240, 12, 240, 308), fill=LINE, width=1)
-        agenda(d, a_box, now, events, 5, S, event_background)
+        _month(d, (m_box[0], 54, m_box[2], H), now, events, week_start, S, P)
+        d.line((240, 12, 240, H - 12), fill=P.line, width=1)
+        ag(a_box, 5)
+    if not status_bar:
+        return content
+    img = Image.new("RGB", (W, FH), P.bg)
+    img.paste(content, (0, top))
+    _status_bar(ImageDraw.Draw(img), W, status, S, P)
     return img
 
 
@@ -344,13 +477,13 @@ def _wrap(draw, text: str, size: int, max_w: int, max_lines: int) -> tuple[list[
 
 
 def render_alert(event: Event, now: datetime, orientation: str = "portrait", phase: int = 0,
-                 locale: str = "en") -> Image.Image:
-    """Full-screen alert. phase 0: calendar-colored background; phase 1: dark background with colored border/text (blink)."""
+                 locale: str = "en", appearance: str = "dark") -> Image.Image:
+    """Full-screen alert. phase 0: calendar-colored background; phase 1: plain background with colored border/text (blink)."""
     layout = LAYOUT_OF[orientation]
-    S = _S(locale)
+    S, P = _S(locale), _P(appearance)
     w, h = SIZES[layout]
     col = _rgb(event.color)
-    bg, fg = (col, _text_on(col)) if phase == 0 else (BG, col)
+    bg, fg = (col, _text_on(col)) if phase == 0 else (P.bg, col)
     img = Image.new("RGB", (w, h), bg)
     d = ImageDraw.Draw(img)
     if phase == 1:
