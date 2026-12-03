@@ -61,7 +61,8 @@ PALETTES = {
 }
 APPEARANCES = list(PALETTES)
 CALENDAR_VIEWS = ["month", "week"]
-BAR_H = 16                      # status bar height (px) at the top of the screen
+BAR_H = 22                      # status bar height (px) at the top of the screen
+BAR_FONT = 12                   # status bar font size
 
 
 def _P(appearance: str) -> SimpleNamespace:
@@ -349,7 +350,7 @@ def _status_bar(draw, w: int, st, S: dict, P):
     """Thin bar at the very top: connection (dot + Ethernet/Wi-Fi + signal), IP, state, and free disk space."""
     draw.rectangle((0, 0, w, BAR_H - 1), fill=P.card)
     draw.line((0, BAR_H - 1, w, BAR_H - 1), fill=P.line)
-    f = _font(False, 10)
+    f = _font(False, BAR_FONT)
     cy = (BAR_H - 1) / 2
     if st is None:
         draw.text((10, cy), "—", font=f, fill=P.dim, anchor="lm")
@@ -362,12 +363,12 @@ def _status_bar(draw, w: int, st, S: dict, P):
     ip = st.ip if (st.link_up and st.ip) else "—"
     free = f"{st.disk_free_gb} GB {S['free']}"
     right_opts = [f"{S['disk']} {free} ({st.disk_free_pct}%)", f"{S['disk']} {free}", f"{st.disk_free_gb} GB"]
-    bars_w = 15 if st.kind == "wifi" and st.bars is not None else 0
+    bars_w = 22 if st.kind == "wifi" and st.bars is not None else 0
     show_ssid = st.kind == "wifi" and bool(st.ssid)
 
     def width_of(parts, right):
-        return (18 + draw.textlength(kind, font=f) + bars_w + sum(10 + draw.textlength(t, font=f) for t, _ in parts)
-                + 14 + draw.textlength(right, font=f))
+        return (10 + 8 + 7 + draw.textlength(kind, font=f) + bars_w + sum(15 + draw.textlength(t, font=f) for t, _ in parts)
+                + 16 + draw.textlength(right, font=f) + 10)
 
     # keep as much as fits: keep the full disk text if possible, dropping the Wi-Fi name first, then the state word
     variants = []
@@ -376,25 +377,25 @@ def _status_bar(draw, w: int, st, S: dict, P):
             parts = ([(st.ssid, "ssid")] if use_ssid and show_ssid else []) + [(ip, "ip")] + \
                     ([(state, "state")] if use_state and state else [])
             variants.append((parts, r))
-    parts, right = next((v for v in variants if width_of(*v) <= w - 20), variants[-1])
-    x = 8
-    draw.ellipse((x, cy - 3, x + 6, cy + 3), fill=dot)
-    x += 12
+    parts, right = next((v for v in variants if width_of(*v) <= w), variants[-1])
+    x = 10
+    draw.ellipse((x, cy - 4, x + 8, cy + 4), fill=dot)
+    x += 15
     draw.text((x, cy), kind, font=f, fill=P.fg, anchor="lm")
-    x += draw.textlength(kind, font=f) + 5
+    x += draw.textlength(kind, font=f) + 6
     if bars_w:
         for i in range(4):
-            h = 3 + i * 2
-            draw.rectangle((x + i * 3, cy + 4 - h, x + i * 3 + 1, cy + 4), fill=P.fg if i < (st.bars or 0) else P.line)
-        x += 10
+            h = 4 + i * 2
+            draw.rectangle((x + i * 4, cy + 5 - h, x + i * 4 + 2, cy + 5), fill=P.fg if i < (st.bars or 0) else P.line)
+        x += 16
     for text, role in parts:
-        x += 5
-        draw.text((x, cy), "·", font=f, fill=P.faint, anchor="lm")
         x += 6
+        draw.text((x, cy), "·", font=f, fill=P.faint, anchor="lm")
+        x += 9
         color = P.fg if role == "ip" else (P.ok if online else P.warn) if role == "state" else P.dim
         draw.text((x, cy), text, font=f, fill=color, anchor="lm")
         x += draw.textlength(text, font=f)
-    draw.text((w - 8, cy), right, font=f, fill=P.dim, anchor="rm")
+    draw.text((w - 10, cy), right, font=f, fill=P.dim, anchor="rm")
 
 
 # ---- full frame ---------------------------------------------------------------------------------------------------
@@ -441,9 +442,9 @@ def render(events: list[Event], now: datetime, orientation: str = "portrait", we
             d.line((12, 266, 308, 266), fill=P.line, width=1)
             _month(d, (0, 270, 320, H), now, events, week_start, S, P)
         else:
-            _month(d, (0, 62, 320, 292), now, events, week_start, S, P)
-            d.line((12, 292, 308, 292), fill=P.line, width=1)
-            ag((0, 296, 320, H), 4)
+            _month(d, (0, 62, 320, 284), now, events, week_start, S, P)
+            d.line((12, 284, 308, 284), fill=P.line, width=1)
+            ag((0, 288, 320, H), 4)
     else:
         left, right = ((0, 8, 236, H - 4), (244, 0, 480, H)) if agenda_first else ((0, 0, 236, H), (244, 8, 480, H - 4))
         a_box, m_box = (left, right) if agenda_first else (right, left)

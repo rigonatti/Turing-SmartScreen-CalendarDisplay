@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from gcal.render import (APPEARANCES, BAR_H, LOCALES, SIZES, STRINGS, Event, _clock_geom, _font, _header_geometry,
+from gcal.render import (APPEARANCES, BAR_FONT, BAR_H, LOCALES, SIZES, STRINGS, Event, _clock_geom, _font, _header_geometry,
                          render, render_alert, render_clock)
 from gcal.system import NetStatus, iface_kind, parse_default_iface, parse_wireless_bars
 
@@ -86,6 +86,13 @@ plain = render(ev, t, "portrait")
 withbar = render(ev, t, "portrait", status_bar=True, status=states["eth"])
 assert plain.tobytes() != withbar.tobytes()
 assert hash(states["wifi"]) != hash(states["eth"])                              # frozen -> usable as a change signature
+
+# the bar is tall enough for its text, and the toggle still reserves exactly BAR_H pixels of height
+asc, desc = _font(False, BAR_FONT).getmetrics()
+assert BAR_H >= 20 and BAR_FONT >= 11 and asc + desc <= BAR_H - 4, (BAR_H, BAR_FONT, asc + desc)
+assert render(ev, t, "landscape", status_bar=True, status=states["eth"]).size == render(ev, t, "landscape").size
+assert ImageChops.difference(render(ev, t, "landscape", status_bar=True, status=states["eth"]).crop((0, BAR_H, 480, 320)),
+                             Image.new("RGB", (480, 320 - BAR_H))).getbbox() is not None                       # content below the bar
 
 # 5) light / dark appearance
 dark, light = render(ev, t, "landscape", appearance="dark"), render(ev, t, "landscape", appearance="light")

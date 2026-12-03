@@ -2,6 +2,13 @@
 
 All notable changes to Gcal. Dates are YYYY-MM-DD.
 
+## [1.2.1] - 2026-12-03 — "Taller status bar"
+
+### Changed
+- The **status bar is a little taller and easier to read**: 22 px high (was 16) with 12 px text (was 10). The content
+  below it gets 6 px less height; the portrait "calendar first" layout was rebalanced so the event list still fits.
+  The bar can still be switched on and off on the settings page (`layout.status_bar`).
+
 ## [1.2.0] - 2026-12-03 — "Status bar on by default"
 
 ### Changed
