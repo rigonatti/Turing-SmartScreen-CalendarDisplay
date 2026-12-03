@@ -41,6 +41,12 @@ assert load_status(str(f), NOW + timedelta(seconds=STALE_S + 1)) is None        
 assert page_keys(None) == ["no_data"]
 assert page_keys(status()) == ["pi", "vps", "backup", "services"]
 assert page_keys(status(ci={"repo": "x", "last_run": "success"}))[-1] == "ci"
+ci = {"level": "bad", "runs": [{"repo": "A", "result": "success"}, {"repo": "B", "result": "failure"},
+                               {"repo": "C", "result": "running"}]}
+rows, lv = page_rows("ci", status(ci=ci), STRINGS["pt-BR"])
+assert lv == "bad" and [r[0] for r in rows] == ["A", "B", "C"] and rows[1][1:] == ("Falhou", "bad"), rows
+assert rows[2][1:] == ("Rodando", "ok") and level_of(status(ci=ci), "ci") == "bad"
+render_page("ci", status(ci=ci), "landscape", "pt-BR")
 assert level_of(None, "pi") == "bad" and level_of(status(), "ci") == "none" and overall(None) == "bad"
 
 # rotation, normal mode: calendar first, then each page in turn, then the cycle repeats

@@ -26,12 +26,12 @@ STRINGS = {
            "no_data_hint": "status collector stopped", "temp": "Temperature", "cpu": "CPU", "ram": "Memory",
            "disk": "Disk", "files": "Files disk", "state": "Status", "online": "Online", "offline": "Offline",
            "latency": "Latency", "ok": "OK", "failed": "Failed", "last_ok": "Last OK", "ago_h": "{n} h ago",
-           "all_up": "All {n} services up", "down": "Down", "failing": "Failing", "no_value": "—"},
+           "all_up": "All {n} services up", "down": "Down", "failing": "Failing", "running": "Running", "cancelled": "Cancelled", "no_value": "—"},
     "pt-BR": {"pi": "Pi", "vps": "VPS", "backup": "Backup", "services": "Serviços", "ci": "CI", "no_data": "Sem dados",
               "no_data_hint": "coletor de status parado", "temp": "Temperatura", "cpu": "CPU", "ram": "Memória",
               "disk": "Disco", "files": "Disco Files", "state": "Situação", "online": "No ar", "offline": "Fora do ar",
               "latency": "Latência", "ok": "OK", "failed": "Falhou", "last_ok": "Último OK", "ago_h": "há {n} h",
-              "all_up": "Todos os {n} serviços no ar", "down": "Fora do ar", "failing": "Com falha", "no_value": "—"},
+              "all_up": "Todos os {n} serviços no ar", "down": "Fora do ar", "failing": "Com falha", "running": "Rodando", "cancelled": "Cancelado", "no_value": "—"},
 }
 
 
@@ -145,7 +145,12 @@ def page_rows(key: str, status: dict | None, S: dict) -> tuple[list[tuple[str, s
         return [(S["down"], n, "bad") for n in s["down"][:6]], "bad"
     if key == "ci":
         c = status.get("ci") or {}
-        res = c.get("last_run", "")
+        if "runs" in c:            # collector contract: {"level", "runs": [{"repo", "result"}]}
+            shown = {"success": (S["ok"], "ok"), "failure": (S["failed"], "bad"), "running": (S["running"], "ok"),
+                     "cancelled": (S["cancelled"], "warn")}
+            return [(r["repo"], *shown.get(r["result"], (nv, "none"))) for r in c["runs"][:6]], \
+                c.get("level", "ok")
+        res = c.get("last_run", "")  # legacy single-repo shape
         return [(c.get("repo", S["ci"]), res or nv, "ok" if res == "success" else "bad" if res else "none")], \
             "ok" if res == "success" else "bad" if res else "none"
     return [], "none"
