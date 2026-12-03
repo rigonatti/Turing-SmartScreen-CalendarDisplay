@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to Gcal. Dates are YYYY-MM-DD.
+
+## [1.1.0] - 2026-12-02 — "Heartbeat, status bar and light mode"
+
+### Added
+- **Clock with seconds** next to the minutes, following the Pi's clock. It is updated every second as a tiny screen
+  region (~10-14 KB instead of a ~300 KB full frame), so it also works as a **heartbeat**: if the seconds stop, the Pi,
+  the service or the screen link has hung.
+- **Status bar** (optional, `layout.status_bar`): a thin bar at the top with the Pi's IP address, the connection in use
+  (Ethernet / Wi-Fi, with signal bars and network name when there is room) and its status (online / no internet /
+  offline), plus the free disk space. Adapts to every orientation.
+- **Light / dark appearance** (`layout.appearance`): the whole screen, the status bar and the alert screens are recolored.
+- Settings page: **Show the status bar** checkbox and **Appearance** selector, both with live preview.
+
+### Changed
+- Calendars are downloaded in a background thread and the system status is read in another, so a slow network can no
+  longer freeze the clock.
+- The full frame is only re-sent when something visible changes (the clock is no longer part of it).
+- Updated screenshots in the README (now showing the seconds).
+
+### Notes
+- With the status bar on, the content is laid out in the remaining height (16 px less).
+- Wi-Fi network names need `iwgetid` (wireless-tools) or `nmcli` (NetworkManager); everything else works without them.
+
+## [1.0.0] - 2026-12-01 — Initial release
+- Next appointments + monthly calendar for the Turing Smart Screen 3.5" (rev. A) on a Raspberry Pi.
+- Multi-account ICS sources (Google Calendar, iCloud, ...) with recurrences, time zones, de-duplication, ignore rules and offline cache.
+- Flash alerts before events and an optional second flash at event time.
+- Two event-list themes (default, "Rigonatti Theme"), event styles (side bar / colored background), weekly strip view,
+  agenda-only layout, four orientations, English / Portuguese screen.
+- Settings web page with live preview (English / Portuguese), hot reload, systemd services.
+- Licensed under GPL-3.0-or-later.

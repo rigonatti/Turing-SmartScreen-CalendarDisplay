@@ -6,7 +6,7 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 |---|---|---|
 | ![paisagem](docs/images/landscape-pt-BR.png) | ![retrato](docs/images/portrait.png) | ![aviso](docs/images/alert.png) |
 
-*(Imagens geradas com dados fictícios; a tela segue o idioma configurado, aqui em português.)* English: [README.md](README.md)
+*(Imagens geradas com dados fictícios; a tela segue o idioma configurado, aqui em português.)* English: [README.md](README.md) · Novidades: [CHANGELOG.md](CHANGELOG.md) (em inglês)
 
 ## Recursos
 - 4 orientações; posição da lista e do calendário trocável; **estilo dos compromissos**: barra colorida na lateral ou fundo colorido por calendário (veja [Estilo dos compromissos](#estilo-dos-compromissos)).
@@ -16,6 +16,9 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 - Idioma da tela: inglês (padrão) ou português (pt-BR).
 - **Visão semanal:** uma faixa de uma linha com a semana atual no topo e a lista de compromissos abaixo (veja [Visão semanal](#visão-semanal)).
 - **Layout só com a lista:** esconda o calendário mensal e use a tela inteira para os compromissos (veja [Layout só com a lista](#layout-só-com-a-lista)).
+- **Relógio com segundos** que acompanha o relógio do Pi: se os segundos pararem, o Pi (ou o serviço) travou (veja [Relógio com segundos](#relógio-com-segundos)).
+- **Barra de status** (opcional): IP do Pi, a conexão em uso (Ethernet / Wi-Fi) com o status dela e o espaço livre em disco (veja [Barra de status](#barra-de-status)).
+- **Aparência clara e escura** (veja [Aparência](#aparência-clara--escura)).
 - **Alertas em flash:** um primeiro flash N minutos antes do evento e um **segundo flash** opcional exatamente na hora do evento (veja [Alertas em flash](#alertas-em-flash)).
 - Dois temas para a lista: **Default** e **Rigonatti Theme** (veja [Temas](#temas)).
 - Página de configuração (inglês/português) com pré-visualização; as mudanças chegam à tela em segundos, sem reiniciar.
@@ -31,6 +34,30 @@ Mostra os **próximos compromissos** e um **calendário mensal** num Turing Smar
 **Rigonatti Theme:** cada evento mostra o **horário de início em fonte grande no canto superior esquerdo**, com o **nome do calendário logo abaixo**; o título fica à direita (até duas linhas). Um **separador com o nome do dia** (Hoje / Amanhã / dia da semana + data) divide os eventos de dias diferentes, e a lista mostra quantos eventos couberem na altura disponível. Evento em andamento mostra "Agora · até HH:MM". Evento de dia inteiro mostra "Dia todo" no lugar do horário. Com `layout.event_background: true` as linhas ficam preenchidas com a cor do calendário:
 
 ![rigonatti com linhas coloridas](docs/images/theme-rigonatti-landscape-bg.png)
+
+## Relógio com segundos
+O relógio mostra os segundos em fonte menor ao lado dos minutos (`14:20 37`) e acompanha o relógio do próprio Pi. Como um quadro completo leva cerca de 2 s para chegar à tela, o relógio **não** é redesenhado com o quadro inteiro: o Gcal envia só um retângulo minúsculo (uns 10-14 KB em vez de ~300 KB) uma vez por segundo, alinhado ao segundo cheio. De bônus ele funciona como um **batimento cardíaco**: **se os segundos pararem de andar, o Pi, o serviço ou a ligação com a tela travou.** Os calendários são baixados numa thread de fundo, então uma rede lenta nunca congela os segundos. Os segundos ficam sempre ligados; o resto da tela só é redesenhado quando algo visível muda.
+
+## Barra de status
+Defina `layout.status_bar: true` (ou marque **Mostrar a barra de status** na página web) para reservar uma barra fina no topo da tela. Ela se adapta à largura disponível em cada orientação e mostra:
+
+- um **ponto** colorido com a conexão em uso, **Ethernet** ou **Wi-Fi** (com barras de sinal e, quando houver espaço, o nome da rede);
+- o **endereço IP** do Pi;
+- o **status** da conexão: verde = online, âmbar = conectado sem internet, vermelho = offline;
+- o **espaço livre em disco** (`Disco 112 GB livre (47%)`).
+
+| Paisagem (escuro) | Retrato (claro, Ethernet) |
+|---|---|
+| ![barra de status, paisagem](docs/images/status-bar-landscape.png) | ![barra de status, retrato](docs/images/status-bar-portrait.png) |
+
+O conteúdo abaixo da barra é organizado na altura restante, então tudo continua cabendo. Os dados são lidos no próprio Pi (`/proc/net`, `/sys/class/net` e `iwgetid` ou `nmcli` para o nome do Wi-Fi, se instalados) e atualizados em segundo plano a cada 15 s. A checagem de internet é uma conexão TCP curta para `1.1.1.1` / `8.8.8.8`. Não precisa de root. Num computador que não é um Pi (por exemplo o seu Mac durante o desenvolvimento) podem faltar alguns campos.
+
+## Aparência clara / escura
+`layout.appearance` (ou **Aparência** na página web) escolhe `dark` (padrão, escuro) ou `light` (claro). Recolore a tela inteira — fundo, textos, separadores, calendário, barra de status e as telas de alerta — mantendo o mesmo layout.
+
+| `dark` | `light` |
+|---|---|
+| ![escuro](docs/images/appearance-dark.png) | ![claro](docs/images/appearance-light.png) |
 
 ## Alertas em flash
 A tela pisca em tela cheia na cor do calendário do evento, mostrando o nome do calendário, o título e o horário.
@@ -106,7 +133,7 @@ journalctl -u gcal -f
 Para voltar ao programa anterior: `sudo systemctl disable --now gcal && sudo systemctl start <seu-serviço>`.
 
 ## Página de configuração
-Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, tema da lista, visão do calendário (grade do mês ou faixa semanal), se mostra o calendário, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e os alertas em flash (liga/desliga, quando, duração e segundo flash). A pré-visualização muda conforme você ajusta.
+Abra `http://<pi>:8080`. Configure calendários (adicionar / remover / atualizar URL, nome e cor, com botão **Testar**), modo de visualização, aparência (escuro / claro), barra de status, tema da lista, visão do calendário (grade do mês ou faixa semanal), se mostra o calendário, template (posição da lista e do calendário), estilo dos compromissos, idioma da tela e os alertas em flash (liga/desliga, quando, duração e segundo flash). A pré-visualização muda conforme você ajusta.
 
 - As escolhas vão para `settings.json` ao lado do `config.yaml` (fora do git, permissão 600) e **sobrepõem** as mesmas chaves do `config.yaml`. O serviço `gcal` recarrega sozinho.
 - As URLs salvas nunca voltam ao navegador (o token secreto aparece mascarado). Campo de URL vazio mantém a atual.
@@ -130,6 +157,8 @@ Links como `calendar.google.com/calendar/embed?src=...` **não** são feeds ICS.
 | `display.com_port` | `AUTO` | caminho da porta serial ou `AUTO` |
 | `display.lib_path` | `~/turing-smart-screen-python` | onde a biblioteca da tela está clonada |
 | `display.reset_on_start` | `false` | reinicia a tela ao iniciar (+5 s) |
+| `layout.appearance` ⚙ | `dark` | `dark` (escuro) ou `light` (claro) ([Aparência](#aparência-clara--escura)) |
+| `layout.status_bar` ⚙ | `false` | barra fina no topo com IP, conexão (Ethernet / Wi-Fi) + status e disco livre ([Barra de status](#barra-de-status)) |
 | `layout.theme` ⚙ | `default` | estilo da lista: `default` ou `rigonatti` ([Temas](#temas)) |
 | `layout.calendar_view` ⚙ | `month` | `month`: grade mensal; `week`: faixa da semana atual com a lista abaixo ([Visão semanal](#visão-semanal)) |
 | `layout.show_calendar` ⚙ | `true` | `false` = só a lista de compromissos, sem calendário mensal; só para `calendar_view: month` ([Layout só com a lista](#layout-só-com-a-lista)) |
@@ -169,10 +198,12 @@ python -m gcal      [--config ARQ] [--orientation O] [--out ARQ.png]   # um PNG 
 | Imagem de cabeça para baixo | use `reverse_landscape` / `reverse_portrait` |
 | Sem eventos | use **Testar** na página; confira se a URL é um feed `.ics` de verdade; o Google pode atrasar algumas horas |
 | Pisca devagar | cada quadro em tela cheia leva ~2 s na serial da tela; um flash de 3 s mostra 1–2 piscadas |
+| Os segundos pararam | o Pi, o serviço `gcal` ou a ligação com a tela travou: veja `systemctl status gcal` e `journalctl -u gcal -f` |
+| A barra de status não mostra o nome do Wi-Fi | instale `wireless-tools` (`iwgetid`) ou use o NetworkManager (`nmcli`); o nome é opcional |
 | Dois programas disputam a tela | pare o outro serviço; mantenha `Conflicts=` no `gcal.service` |
 
 ## Como funciona
-`sources.py` baixa os feeds ICS (com cache por calendário), expande recorrências, converte fusos, filtra e remove duplicatas. `render.py` desenha o quadro inteiro (320×480 / 480×320) com Pillow; `display.py` o envia com o `LcdCommRevA.DisplayPILImage` da biblioteca. `run.py` só redesenha quando algo muda (a serial é lenta), mostra os avisos e recarrega `config.yaml`/`settings.json` quando mudam. `web.py` é um servidor HTTP sem dependências para a página de configuração.
+`sources.py` baixa os feeds ICS (com cache por calendário), expande recorrências, converte fusos, filtra e remove duplicatas. `render.py` desenha o quadro inteiro (320×480 / 480×320) com Pillow; `display.py` o envia com o `LcdCommRevA.DisplayPILImage` da biblioteca. `run.py` só redesenha o quadro completo quando algo visível muda (a serial é lenta), atualiza apenas a região do relógio a cada segundo, baixa os calendários e lê o status do sistema em threads de fundo, mostra os avisos e recarrega `config.yaml`/`settings.json` quando mudam. `web.py` é um servidor HTTP sem dependências para a página de configuração.
 
 ## Desenvolvimento
 ```bash
