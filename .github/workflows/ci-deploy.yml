@@ -1,0 +1,41 @@
+# Copiar para .github/workflows/ci-deploy.yml do repo Turing-SmartScreen-CalendarDisplay (PÚBLICO).
+# Só push na main (sem pull_request); no repo, "Run workflows from fork pull requests" deve ficar DESMARCADO.
+name: ci-deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-gcal
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: [self-hosted, linux, arm64, pi5]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências
+        run: |
+          ~/.local/bin/uv venv --quiet .venv-ci
+          ~/.local/bin/uv pip install --quiet --python .venv-ci/bin/python -r requirements.txt
+      - name: Testes
+        run: |
+          for t in test_sources test_alerts test_clock_status test_panel test_web; do
+            echo "== $t"; .venv-ci/bin/python tests/$t.py
+          done
+
+  deploy:
+    needs: test
+    runs-on: [self-hosted, linux, arm64, pi5]
+    timeout-minutes: 10
+    steps:
+      - name: Atualizar e reiniciar
+        run: sudo /usr/local/sbin/gcal-deploy deploy
+      - name: Rollback se falhar
+        if: failure()
+        run: sudo /usr/local/sbin/gcal-deploy rollback
