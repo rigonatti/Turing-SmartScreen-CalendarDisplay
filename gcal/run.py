@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .alerts import alert_settings, pick_alert
 from .display import FileDisplay, RealDisplay
+from .lights import Lights
 from .panel import Rotation, load_status, panel_config, render_page, page_keys
 from .render import render, render_alert, render_clock
 from .sources import fetch_events, load_config, settings_path
@@ -80,6 +81,7 @@ def main() -> None:
                 alert_settings(c), c.get("locale", "en"), panel_config(c))
     ws, lay, ref, alerts, locale, pcfg = derive(cfg)
     rotation = Rotation(pcfg)
+    lights = Lights(cfg)
     pstatus, pstatus_at = None, -1e9
 
     stop = False
@@ -111,6 +113,7 @@ def main() -> None:
                     cfg = load_config(a.config)
                     ws, lay, ref, alerts, locale, pcfg = derive(cfg)
                     rotation = Rotation(pcfg)
+                    lights.configure(cfg)
                     if not a.orientation:
                         new_o = cfg["display"].get("orientation", "portrait")
                         if new_o != orientation:
@@ -138,6 +141,7 @@ def main() -> None:
             view = ("calendar", None)
             if pcfg["mode"] == "rotate":
                 view = rotation.pick(time.monotonic(), pstatus)
+            lights.update(events, now)                  # smart lights follow the agenda (webhook, background thread)
             hit = pick_alert(events, now, alerts, alert_state)
             wait = None
             if hit:
