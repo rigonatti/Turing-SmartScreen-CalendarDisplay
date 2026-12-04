@@ -26,6 +26,13 @@ alerts:                      # full-screen flash before each event
   blink_interval: 0          # minimum seconds per frame (0 = as fast as the serial link allows)
   only_calendars: []         # empty = all calendars; e.g. ["Work"]
 
+lights:                      # smart lights follow the agenda through a webhook (e.g. Home Assistant); off by default
+  enabled: false
+  webhook_url: ""            # POST {"modo": "pre"|"ativo"|"apagado", "cor": "#RRGGBB", "titulo": "...", "calendario": "..."}
+  minutes_before: 5          # "pre" starts this many minutes before an event
+  repeat_seconds: 300        # "ativo" is repeated this often (0 = never) to correct a missed message
+  only_calendars: []         # empty = all calendars; the same ignore rules as the screen apply (blocks, "Busy")
+
 locale: en                   # screen language: en | pt-BR
 timezone: America/Sao_Paulo  # IANA name; all events are shown in this zone
 week_start: monday           # monday | sunday

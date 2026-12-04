@@ -25,7 +25,7 @@ jobs:
           ~/.local/bin/uv pip install --quiet --python .venv-ci/bin/python -r requirements.txt
       - name: Testes
         run: |
-          for t in test_sources test_alerts test_clock_status test_panel test_web; do
+          for t in test_sources test_alerts test_lights test_clock_status test_panel test_web; do
             echo "== $t"; .venv-ci/bin/python tests/$t.py
           done
 

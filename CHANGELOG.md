@@ -5,6 +5,11 @@ All notable changes to Gcal. Dates are YYYY-MM-DD.
 ## [Unreleased]
 
 ### Added
+- **Smart lights follow the agenda** (`lights:` in `config.yaml`, off by default): the service tells a webhook (e.g. Home
+  Assistant) what lights should do: `pre` (an event starts in the next `minutes_before`, default 5), `ativo` (an event is
+  happening) and `apagado`, with the **calendar color** of the event (`#RRGGBB`). Same filtering as the screen (ignore
+  rules, "Busy", blocks); all-day events are skipped. Sent from a background thread, only when the state changes
+  (`ativo` is repeated every `repeat_seconds`), with retries after a failure. See `config.example.yaml` and `gcal/lights.py`.
 - **Status panel** (`status_panel`, off by default; configurable on the settings page): reads `status.json` from
   [pi-status-collector](https://github.com/rigonatti/pi-status-collector) and shows it as a **strip** under the calendar
   (one dot per section) or as **pages that alternate with the calendar** (Pi, VPS, Backup, Services), pinning the failing
